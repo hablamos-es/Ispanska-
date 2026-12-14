@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#27489a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<title>¡Hablamos! — іспанська з нуля</title>
+<!--
+  ЯК ДОДАТИ ВІДЕО ВЧИТЕЛЬКИ:
+  Нижче в блоці LESSONS у кожного уроку є поле  v:""
+  1) YouTube (можна "неопубліковане" відео): v:""   (ID — частина після v= у посиланні)
+  2) Файл поруч із цим сайтом:             v:"videos/urok1.mp4"
+  Решту (текст, слова, тести) можна редагувати так само.
+-->
+<style>
+:root{--ink:#14213d;--blue:#27489a;--link:#27489a;--sun:#f2b134;--paper:#fbf8f1;--card:#fff;--line:#e3dcc9;--ok:#2e7d4f;--bad:#c0392b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f1ece0;--blue:#3a5cb8;--link:#9db8ff;--paper:#10172b;--card:#182140;--line:#2b3552}.opt.ok{background:#17402a}.opt.bad{background:#4a1f1b}}
+:root[data-theme="dark"]{--ink:#f1ece0;--blue:#3a5cb8;--link:#9db8ff;--paper:#10172b;--card:#182140;--line:#2b3552}
+#who{display:flex;gap:10px;align-items:center;justify-content:flex-end;font-size:.9rem;margin-bottom:8px}.lnk{background:none;border:1px solid rgba(255,255,255,.55);color:#fff;border-radius:6px;padding:3px 10px;font:inherit;cursor:pointer}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 Georgia,"Times New Roman",serif}
+header{background:var(--blue) repeating-linear-gradient(45deg,rgba(255,255,255,.07) 0 14px,transparent 14px 28px);color:#fff;padding:26px 20px 0}
+.wrap{max-width:860px;margin:0 auto}
+h1{margin:0;font-size:clamp(2.2rem,7vw,3.6rem);line-height:1.05;letter-spacing:-.02em}
+header p{margin:6px 0 18px;opacity:.9}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:4px solid transparent;color:#fff;font:inherit;padding:10px 14px;cursor:pointer;white-space:nowrap;opacity:.8}
+nav button.on{border-color:var(--sun);opacity:1;font-weight:bold}
+main{max-width:860px;margin:0 auto;padding:24px 20px 60px}
+h2{font-size:1.6rem;margin:0 0 12px}h3{margin:18px 0 8px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.les{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.les:hover{border-color:var(--blue)}.les b{display:block;color:var(--link)}.les.done{border-color:var(--ok)}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer;margin:6px 8px 6px 0}
+.btn.alt{background:var(--card);color:var(--link);border:2px solid var(--link)}
+.video{aspect-ratio:16/9;background:var(--ink);border-radius:6px;overflow:hidden}
+.video iframe,.video video{width:100%;height:100%;border:0}
+.ph{display:grid;place-items:center;height:100%;color:#fff;text-align:center;padding:20px;font-size:.95rem}
+.box{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:16px 18px;margin:14px 0}
+.task{border-left:6px solid var(--sun)}
+table{border-collapse:collapse;width:100%;background:var(--card)}
+td,th{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+.scroll{overflow-x:auto}
+a{color:var(--link)}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:10px 14px;margin:8px 0;font:inherit;color:inherit;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:#e8f5ec}.opt.bad{border-color:var(--bad);background:#fbeceb}
+.card{height:220px;display:grid;place-items:center;text-align:center;background:var(--card);border:3px solid var(--blue);border-radius:10px;font-size:2.2rem;cursor:pointer;padding:16px;user-select:none}
+.card small{display:block;font-size:.9rem;color:#667;margin-top:8px}
+.sp{background:var(--sun);border:0;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:1rem;vertical-align:middle}.sp:hover{filter:brightness(.92)}.inp{width:100%;padding:12px 14px;font:inherit;border:2px solid var(--line);border-radius:6px;margin:6px 0 4px}td:first-child{white-space:nowrap}.mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.mc{min-height:84px;font:inherit;border:2px solid var(--blue);border-radius:8px;background:var(--blue);color:#fff;cursor:pointer;padding:6px}.mc.up{background:var(--card);color:var(--ink)}.mc.ok{background:var(--ok);border-color:var(--ok);color:#fff}.vs{min-height:270px;background:#14213d;color:#fff;border-radius:6px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px;font-size:1.15rem;line-height:1.7}.vs small{opacity:.7;margin-bottom:8px}.vbig{font-size:2.4rem;font-weight:bold;color:#f2b134}.vc{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.stg{display:flex;gap:14px;align-items:flex-end;background:linear-gradient(135deg,#1c2b6b,#27489a 60%,#3b5fc4);border-radius:10px;padding:16px;min-height:300px}.avw{flex:0 0 100px;text-align:center;color:#fff;font-size:.8rem;line-height:1.3}.av{width:100px;height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35))}#mouth{transform-box:fill-box;transform-origin:center}.brd{flex:1;background:#fffdf7;color:#14213d;border-radius:10px;padding:16px 18px;min-height:240px;display:flex;flex-direction:column;justify-content:center;font-size:1.05rem;line-height:1.7;box-shadow:0 6px 18px rgba(0,0,0,.25)}.brd small{color:#27489a;font-weight:bold;text-transform:uppercase;letter-spacing:.08em;font-size:.72rem;margin-bottom:6px}.bigw{font-size:2.2rem;font-weight:bold;color:#27489a;line-height:1.2}.cap{background:#0b1230;color:#fff;border-radius:6px;padding:8px 12px;margin-top:8px;min-height:44px;font-size:.95rem}
+@media(prefers-reduced-motion:no-preference){.av.talk #mouth{animation:mth .25s infinite alternate}.av.talk{animation:bob 1.2s ease-in-out infinite alternate}.brd.fx{animation:fin .4s}@keyframes mth{from{transform:scaleY(1)}to{transform:scaleY(3.4)}}@keyframes bob{to{transform:translateY(-3px)}}@keyframes fin{from{opacity:0;transform:translateY(8px)}}}
+@media(max-width:520px){.stg{flex-direction:column;align-items:center}.avw{flex-basis:auto}.av{width:84px}.brd{width:100%}}
+select{font:inherit;max-width:100%;margin:4px 0}.stat{font-size:2.4rem;font-weight:bold;color:var(--link);line-height:1}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .2s}.card:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div id="who"></div>
+<h1>¡Hablamos!</h1>
+<p>Іспанська від нуля до C2: уроки, слова, ігри й тести</p>
+<nav id="nav"></nav>
+</div></header>
+<main id="main"></main>
+
+<script>
+/* ===== 1. ВСТАВ СВОЇ НАЛАШТУВАННЯ FIREBASE (Project settings > Your apps > firebaseConfig) ===== */
+const FBC={apiKey:"AIzaSyBJYHPDl4yqQugPPag841gCAWmTNAeMBrU",authDomain:"spanish-language-dcf29.firebaseapp.com",projectId:"spanish-language-dcf29",appId:"1:842286663664:web:7a604c9bd9846ae7e53f35"};
+/* ===== 2. ВІДЕО ВЧИТЕЛЬКИ (необов’язково). Формат: номер уроку: "videos/назва.mp4" ===== */
+const VIDEOS={/* 1:"videos/urok1.mp4", 2:"videos/urok2.mp4" */};
+const AVATAR="";/* фото вчительки, наприклад "teacher.jpg" */
+/* ============ ТУТ ТИ РЕДАГУЄШ УРОКИ ============ */
+const LESSONS=[
+{t:"Вимова й основи",v:"",
+ n:"<p><b>Голосні</b> завжди чіткі й короткі, без «ковтання» як в англійській: a=а, e=е, i=і, o=о, u=у.</p><p><b>Приголосні:</b> <b>h</b> мовчить (hola = ола); <b>j</b> і <b>g</b> перед e/i = х (jugar, gente); <b>ñ</b> = нь; <b>ll</b> = й (calle); <b>qu</b> = к (queso); <b>c</b> перед e/i і <b>z</b> = с (cena, zapato); <b>v</b> = б (vaso); <b>r</b> на початку слова і <b>rr</b> = розкотисте р.</p><p><b>Наголос:</b> слово закінчується на голосну, n або s → наголос на передостанньому складі (casa, hablan). Інакше → на останньому (ciudad, hablar). Знак ´ показує виняток (café, está).</p><p><b>Рід іменників:</b> -o зазвичай чоловічий (el libro), -a жіночий (la casa). Винятки: el día, el mapa, la mano. Слова на -ción, -dad жіночі (la estación, la ciudad).</p><p><b>Артиклі:</b> означені el, la, los, las (конкретний, відомий предмет); неозначені un, una, unos, unas («якийсь»). Un libro = якась книга; el libro = ця книга.</p><p><b>Множина:</b> після голосної +s (casa → casas); після приголосної +es (ciudad → ciudades); -z → -ces (lápiz → lápices).</p><p><b>Привітання:</b> Hola (завжди), Buenos días (до обіду), Buenas tardes (після обіду), Buenas noches (ввечері й на ніч).</p>",
+ w:[["hola","привіт"],["adiós","бувай"],["gracias","дякую"],["por favor","будь ласка"],["perdón","вибачте"],["me llamo","мене звати"]],
+ s:"Скажи вголос 5 разів: «Hola, me llamo … Soy de Ucrania.»",
+ q:[["Як читається h у слові hola?",["як х","не читається","як г"],1],["Що означає gracias?",["будь ласка","дякую","вибачте"],1],["Як читається ñ?",["н","нь","ґ"],1],["Який артикль до слова casa (жін. рід)?",["el","la","los"],1]]},
+{t:"Ser, tener, estar",v:"",
+ n:"<p><b>Займенники:</b> yo, tú, él/ella/usted, nosotros, vosotros, ellos/ellas/ustedes. Їх часто опускають: закінчення вже показує особу (Soy Ana).</p><p><b>SER</b>: ім’я, національність, професія, походження, час, характер.<br>soy · eres · es · somos · sois · son<br>Soy de Ucrania. Ella es profesora. Hoy es lunes.</p><p><b>ESTAR</b>: місце і тимчасовий стан.<br>estoy · estás · está · estamos · estáis · están<br>Estoy en casa. Estamos cansados. Kyiv está en Ucrania.</p><p><b>TENER</b>: мати, вік, відчуття.<br>tengo · tienes · tiene · tenemos · tenéis · tienen<br>Tengo 25 años (дослівно «маю 25 років»). Tengo hambre / sed / frío / calor / sueño.</p><p><b>Прикметники</b> узгоджуються з родом і числом: un chico alto → una chica alta → unos chicos altos. Стоять зазвичай ПІСЛЯ іменника: una casa grande.</p><p><b>Правило:</b> що це за природою → ser; де і як зараз → estar. Es aburrido = він нудний, Está aburrido = йому нудно.</p>",
+ w:[["soy","я є"],["tengo","я маю"],["estoy","я знаходжусь"],["el profesor","вчитель"],["ucraniano","українець"],["los años","роки"]],
+ s:"Розкажи про себе: ім’я, вік, країна, професія (4 речення).",
+ q:[["Yo ___ de Ucrania.",["soy","estoy","tengo"],0],["Tengo veinte ___.",["años","soy","es"],0],["Madrid ___ en España.",["es","está","tiene"],1]]},
+{t:"Правильні дієслова",v:"",
+ n:"<p>Інфінітив закінчується на <b>-ar, -er, -ir</b>. Відкинь закінчення і додай нове.</p><p><b>HABLAR</b> (-ar): hablo · hablas · habla · hablamos · habláis · hablan<br><b>COMER</b> (-er): como · comes · come · comemos · coméis · comen<br><b>VIVIR</b> (-ir): vivo · vives · vive · vivimos · vivís · viven</p><p>Одна форма означає і «я говорю», і «я зараз говорю»: Hablo español.</p><p><b>Присвійні:</b> mi, tu, su, nuestro, vuestro, su. Множина: mis, tus, sus. Mi madre, mis padres. Узгоджуються з предметом, а не з власником.</p><p><b>Вказівні:</b> este/esta (цей, поруч), ese/esa (той, трохи далі), aquel/aquella (той, далеко). Esta casa, ese libro.</p><p><b>Hay</b> = є, знаходиться: Hay un banco aquí. Немає: No hay.</p><p><b>Заперечення:</b> просто no перед дієсловом: No hablo inglés. Питання: інтонація і знаки ¿ ?: ¿Hablas inglés?</p>",
+ w:[["hablar","говорити"],["comer","їсти"],["vivir","жити"],["trabajar","працювати"],["la familia","сім’я"],["la casa","дім"]],
+ s:"Опиши свою родину і де ти живеш (5 речень).",
+ q:[["Yo ___ español. (hablar)",["hablo","hablas","habla"],0],["Ellos ___ en Kyiv. (vivir)",["vive","viven","vivimos"],1],["Як буде «дім»?",["casa","comer","familia"],0]]},
+{t:"Їжа, gustar, питання",v:"",
+ n:"<p><b>Gustar</b> працює навпаки: не «я люблю каву», а «кава мені подобається».<br>Me gusta el café (одне). Me gustan los gatos (багато). Інші особи: te gusta, le gusta, nos gusta, os gusta, les gusta.<br>Якщо далі дієслово, завжди gusta: Me gusta leer.<br>Не подобається: No me gusta. І мені теж: A mí también. І мені ні: A mí tampoco.</p><p><b>Querer</b> (хотіти): quiero, quieres, quiere, queremos, queréis, quieren.<br><b>Poder</b> (могти): puedo, puedes, puede, podemos, podéis, pueden.<br>Після них інфінітив: Quiero comer. ¿Puedo pagar?</p><p><b>Питальні слова</b> пишуться з наголосом: ¿Qué? що · ¿Quién? хто · ¿Dónde? де · ¿Cuándo? коли · ¿Cuánto? скільки · ¿Cómo? як · ¿Por qué? чому (відповідь: porque = тому що).</p><p><b>У ресторані:</b> Quisiera un café, por favor (ввічливе «я б хотів»). La cuenta, por favor. ¿Cuánto es?</p>",
+ w:[["quiero","я хочу"],["el agua","вода"],["el café","кава"],["¿cuánto cuesta?","скільки коштує?"],["la cuenta","рахунок"],["¿dónde?","де?"]],
+ s:"Уяви кафе: замов напій і їжу, спитай ціну.",
+ q:[["___ gusta el chocolate.",["Me","Yo","Mi"],0],["Me ___ los perros.",["gusta","gustan","gusto"],1],["Як спитати ціну?",["¿Cuánto cuesta?","¿Dónde está?","¿Quién eres?"],0]]},
+{t:"Розпорядок дня",v:"",
+ n:"<p>Багато частих дієслів неправильні лише в формі «yo»: hacer → hago · ver → veo · saber → sé · dar → doy · poner → pongo · salir → salgo · conocer → conozco.</p><p><b>IR</b> (йти): voy · vas · va · vamos · vais · van<br><b>DECIR</b> (казати): digo · dices · dice · decimos · decís · dicen<br><b>VENIR</b> (приходити): vengo · vienes · viene · venimos · venís · vienen</p><p><b>Зміна кореня</b> (усюди, крім nosotros і vosotros): <b>e→ie</b> pensar → pienso, querer → quiero, empezar → empiezo; <b>o→ue</b> poder → puedo, dormir → duermo, volver → vuelvo; <b>e→i</b> pedir → pido.</p><p><b>Saber</b> = знати факт, уміти (Sé nadar). <b>Conocer</b> = знати людину чи місце (Conozco a Ana).</p><p><b>Зворотні дієслова</b> мають se: levantarse → me levanto · te levantas · se levanta · nos levantamos · os levantáis · se levantan. Так само ducharse, llamarse, acostarse (me acuesto).</p><p><b>Час:</b> Es la una (1:00), Son las tres (3:00), a las ocho (о восьмій), y media (:30), y cuarto (:15), menos cuarto (без п’ятнадцяти).</p>",
+ w:[["ir","йти"],["hacer","робити"],["levantarse","вставати"],["dormir","спати"],["la mañana","ранок"],["la noche","ніч"]],
+ s:"Розкажи, що ти робиш від ранку до вечора (6 речень).",
+ q:[["Yo ___ al trabajo. (ir)",["voy","va","vas"],0],["Yo ___ a las siete. (levantarse)",["me levanto","se levanta","levanto"],0],["«Я хочу» — це…",["quiero","quero","quieres"],0]]},
+{t:"Місто й напрямки",v:"",
+ n:"<p><b>Майбутнє через ir a:</b> voy a + інфінітив («збираюся»). Vamos a comer. Mañana voy a trabajar.</p><p><b>Обов’язок:</b> tener que + інфінітив (мушу): Tengo que estudiar. Hay que + інфінітив (треба взагалі): Hay que comer.</p><p><b>Прийменники:</b> <b>a</b> куди (Voy a Madrid) · <b>en</b> де/на чому (en casa, en tren) · <b>de</b> з/чий/з чого (Soy de Kyiv, el libro de Ana) · <b>con</b> з · <b>sin</b> без · <b>para</b> для/щоб · <b>por</b> через/за/по.<br>Злиття: a + el = <b>al</b> (Voy al banco), de + el = <b>del</b>.</p><p><b>Де знаходиться:</b> cerca de (біля), lejos de (далеко від), al lado de (поряд), enfrente de (навпроти), entre (між), delante de / detrás de (перед/за).</p><p><b>Дорога:</b> Siga todo recto. Gire a la derecha / a la izquierda. ¿Cómo llego a…? ¿Dónde está…? Está a cinco minutos.</p><p><b>Транспорт:</b> en autobús, en tren, en coche, en avión, a pie (пішки).</p>",
+ w:[["la calle","вулиця"],["a la derecha","праворуч"],["a la izquierda","ліворуч"],["todo recto","прямо"],["el hotel","готель"],["el billete","квиток"]],
+ s:"Поясни, як дійти до вокзалу (3-4 речення).",
+ q:[["«Праворуч» — це…",["a la derecha","a la izquierda","todo recto"],0],["Voy ___ estudiar.",["a","de","en"],0],["Hay que + інфінітив означає…",["треба","я хочу","я був"],0]]},
+{t:"Покупки й порівняння",v:"",
+ n:"<p><b>Порівняння:</b> más + прикметник + que (більше ніж): Es más caro que aquel. Menos…que (менше), tan…como (такий самий як): Soy tan alto como tú. Особливі: mejor (кращий), peor (гірший), mayor (старший), menor (молодший).</p><p><b>Muy і mucho:</b> muy + прикметник (muy bonito). Mucho з дієсловом (Como mucho) або з іменником, узгоджуючись: mucha agua, muchos amigos.</p><p><b>Заперечення:</b> no, nunca (ніколи), nada (нічого), nadie (ніхто). Подвійне заперечення нормальне: No tengo nada. No veo a nadie.</p><p><b>Теж / теж ні:</b> Yo también, Yo tampoco.</p><p><b>Погода:</b> Hace sol / calor / frío / viento, Llueve (дощ), Nieva (сніг), Está nublado.</p><p><b>У магазині:</b> ¿Cuánto cuesta? ¿Tiene otra talla? ¿Puedo pagar con tarjeta? Lo quiero (беру його).</p><p><b>Здоров’я:</b> Me duele la cabeza (болить голова), Me duelen los pies (болять ноги). Estoy enfermo/a.</p>",
+ w:[["más","більше"],["menos","менше"],["barato","дешевий"],["caro","дорогий"],["hace frío","холодно"],["la ropa","одяг"]],
+ s:"Порівняй дві речі в магазині: «Esta camiseta es más cara que…»",
+ q:[["Як сказати «більше, ніж»?",["más que","menos que","muy que"],0],["Як сказати «я теж ні»?",["Yo tampoco","Yo también","Yo nunca"],0],["Hace calor — це…",["спекотно","холодно","дощ"],0]]},
+{t:"Повторення й тест",v:"",
+ n:"<p><b>Контрольний список A1:</b> (1) читаєш будь-яке слово за правилами; (2) ser, estar, tener у всіх особах; (3) дієслова на -ar/-er/-ir; (4) gustar; (5) ir a + інфінітив; (6) 20 частих неправильних дієслів; (7) числа до 100; (8) уміння представитись, замовити, спитати дорогу, ціну й час.</p><p><b>Як повторювати:</b> прогони картки «Слова», пройди всі тести на 80% і більше, запиши голосове на 1 хвилину про себе й свій день.</p><p><b>Фрази виживання:</b> No entiendo. ¿Puede repetir, por favor? ¿Más despacio, por favor? ¿Cómo se dice … en español? ¿Qué significa…? No hablo bien español.</p>",
+ w:[["buenos días","добрий ранок"],["buenas noches","на добраніч"],["mucho gusto","приємно познайомитися"],["hasta luego","до зустрічі"],["no entiendo","я не розумію"],["más despacio","повільніше"]],
+ s:"Запиши голосове на 1 хвилину іспанською про себе й послухай.",
+ q:[["Як сказати «Я не розумію»?",["No entiendo","No tengo","No gusto"],0],["Ella ___ 25 años.",["tiene","es","está"],0],["Яка фраза просить говорити повільніше?",["más despacio","hasta luego","mucho gusto"],0]]}
+];
+const EXTRA=[
+[["Яке слово означає «до побачення»?",["adiós","hola","gracias"],0],["Як читається j у слові jamón?",["як дж","як х","як й"],1],["Як читається ll у слові calle?",["л","й","ль"],1],["Який артикль до слова libro?",["la","el","las"],1],["Множина від casa:",["casas","cases","casaes"],0],["Множина від ciudad:",["ciudads","ciudades","ciudadas"],1],["Що скажеш, лягаючи спати?",["Buenos días","Buenas noches","Hola"],1],["Де наголос у слові hablar?",["на першому складі","на останньому","його немає"],1],["Який артикль неозначений жіночий?",["un","una","unos"],1],["Як читається qu у слові queso?",["кв","к","ч"],1],["Що означає por favor?",["будь ласка","дякую","вибачте"],0]],
+[["Ella ___ profesora. (ser)",["es","está","tiene"],0],["Nosotros ___ cansados. (estar)",["somos","estamos","tenemos"],1],["Tú ___ 30 años. (tener)",["tienes","tiene","tengo"],0],["Ellos ___ ucranianos. (ser)",["son","están","somos"],0],["Un chico alto → una chica ___",["alto","alta","altas"],1],["Tengo hambre означає…",["я голодний","я втомлений","я радий"],0],["Estoy en casa. Estar тут вказує на…",["місце","професію","національність"],0],["Vosotros ___ amigos. (ser)",["sois","son","estáis"],0],["Hoy ___ lunes.",["es","está","tiene"],0],["Як сказати «він нудний» (за характером)?",["Es aburrido","Está aburrido","Tiene aburrido"],0]],
+[["Nosotros ___ pan. (comer)",["comemos","comen","comes"],0],["Tú ___ en Polonia. (vivir)",["vives","vive","vivo"],0],["Ella ___ mucho. (trabajar)",["trabaja","trabajas","trabajo"],0],["Ese/esa означає…",["цей, поруч","той, трохи далі","мій"],1],["«Мої батьки»:",["mi padres","mis padres","mis padre"],1],["Hay un banco aquí. Це…",["Тут є банк","Банк мене","Я йду в банк"],0],["Яке заперечення правильне?",["No hablo inglés","Hablo no inglés","Inglés no hablo"],0],["Vosotros ___ español. (hablar)",["habláis","hablan","hablamos"],0],["Як буде «писати»?",["escribir","leer","beber"],0],["Ellos ___ agua. (beber)",["beben","bebe","bebemos"],0]],
+[["Me gusta ___ música.",["la","los","un"],0],["Me ___ leer.",["gusta","gustan","gusto"],0],["A él le ___ los coches.",["gusta","gustan","gusto"],1],["Nosotros ___ comer. (querer)",["queremos","quieren","quiero"],0],["Ellos no ___ venir. (poder)",["pueden","podemos","puedes"],0],["Що означає ¿Por qué?",["чому","коли","хто"],0],["Відповідь на ¿Por qué? починається з…",["porque","qué","cuándo"],0],["Як ввічливо замовити каву?",["Quisiera un café, por favor","Dame café","Café quiero tú"],0],["¿Cuándo? означає…",["коли","де","скільки"],0],["Як сказати «Не люблю чай»?",["No me gusta el té","No gusto té","Me no gusta el té"],0]],
+[["Yo ___ la tele. (ver)",["veo","vo","ves"],0],["Yo ___ la respuesta. (saber)",["sé","sabo","sabe"],0],["Tú ___ a las ocho. (levantarse)",["te levantas","se levanta","me levanto"],0],["Nosotros ___ al cine. (ir)",["vamos","van","vais"],0],["Ella ___ la verdad. (decir)",["dice","digo","dices"],0],["Yo ___ a Ana. (conocer)",["conozco","sé","conoco"],0],["Ellos ___ en casa. (dormir)",["duermen","dormen","duerme"],0],["Es la una означає…",["1:00","3:00","12:30"],0],["Son las tres y media. Це…",["3:30","2:30","3:15"],0],["Yo ___ un café. (pedir)",["pido","pedo","pide"],0]],
+[["Mañana ___ a viajar.",["voy","soy","tengo"],0],["Tengo ___ trabajar.",["que","a","de"],0],["Voy ___ banco. (a + el)",["al","a el","del"],0],["Vengo ___ Madrid.",["de","a","en"],0],["Estoy ___ casa.",["en","a","por"],0],["«Біля» іспанською:",["cerca de","lejos de","entre"],0],["«Пішки»:",["a pie","en pie","con pie"],0],["Як спитати, де готель?",["¿Dónde está el hotel?","¿Qué hora es?","¿Cuánto cuesta?"],0],["Siga todo recto означає…",["Йдіть прямо","Поверніть ліворуч","Зупиніться"],0],["Voy ___ tren.",["en","a","de"],0]],
+[["Mi casa es ___ grande que la tuya.",["más","muy","tan"],0],["Él es tan alto ___ yo.",["como","que","más"],0],["«Кращий»:",["mejor","peor","mayor"],0],["No tengo ___. (нічого)",["nada","nadie","nunca"],0],["Llueve означає…",["іде дощ","іде сніг","вітер"],0],["Me ___ la cabeza.",["duele","duelen","duelo"],0],["Me ___ los pies.",["duele","duelen","duelo"],1],["¿Puedo pagar con tarjeta? Це…",["Чи можна картою?","Скільки коштує?","Де каса?"],0],["Протилежне до siempre:",["nunca","también","mucho"],0],["___ bonito. (дуже гарний)",["Muy","Mucho","Más que"],0]],
+[["Як попросити повторити?",["¿Puede repetir, por favor?","Hasta luego","Encantado"],0],["Як спитати, як щось буде іспанською?",["¿Cómo se dice … en español?","¿Qué hora es?","¿Dónde vives?"],0],["Buenas noches — коли?",["ввечері й на ніч","зранку","опівдні"],0],["Soy de Ucrania. Це…",["Я з України","Я в Україні","Мені Україна"],0],["Tengo hambre. Це…",["Я голодний","Я хочу пити","Я втомлений"],0],["Правильне речення:",["Me gustan los libros","Me gusta los libros","Yo gusto libros"],0],["Nosotros ___ de Kyiv. (ser)",["somos","estamos","tenemos"],0],["Mañana voy ___ comprar pan.",["a","que","en"],0],["«Мені 20 років»:",["Tengo 20 años","Soy 20 años","Estoy 20 años"],0],["No entiendo означає…",["Я не розумію","Я не знаю","Я не хочу"],0]]];
+EXTRA.forEach((x,i)=>LESSONS[i].q.push(...x));
+
+const NEW=[
+{lv:"A2",t:"Минулий час: pretérito",k:"Spanish preterite tense",n:"<p><b>Правильні:</b> hablar → hablé, hablaste, habló, hablamos, hablasteis, hablaron. Comer/vivir → comí, comiste, comió, comimos, comisteis, comieron.</p><p><b>Неправильні:</b> ser/ir → fui, fuiste, fue, fuimos, fuisteis, fueron; hacer → hice, hizo; tener → tuve; estar → estuve.</p><p><b>Маркери:</b> ayer, anoche, la semana pasada, hace dos días.</p>",w:[["ayer","вчора"],["anoche","вчора ввечері"],["la semana pasada","минулого тижня"],["fui","я пішов"],["hice","я зробив"],["tuve","я мав"],["comí","я з’їв"],["viajé","я подорожував"]],s:"Розкажи, що ти робив учора (5 речень).",q:[["Ayer yo ___ pizza. (comer)",["comí","como","comeré"],0],["Ella ___ al cine. (ir)",["fue","va","iba"],0],["Anoche nosotros ___ en casa. (estar)",["estuvimos","estamos","estaremos"],0]]},
+{lv:"A2",t:"Імперфект: опис минулого",k:"Spanish imperfect tense",n:"<p>hablaba, hablabas, hablaba, hablábamos, hablabais, hablaban. Comer/vivir: comía, comías… Лише 3 неправильні: <b>ser</b> era, <b>ir</b> iba, <b>ver</b> veía.</p><p><b>Імперфект</b> = звичка або фон у минулому (Cuando era niño, jugaba mucho). <b>Pretérito</b> = подія (Llamó él). Разом: Dormía cuando llamó.</p>",w:[["cuando era niño","коли я був дитиною"],["antes","раніше"],["la infancia","дитинство"],["entonces","тоді"],["mientras","поки"],["de repente","раптом"],["solía","я зазвичай"],["a menudo","часто"]],s:"Розкажи про своє дитинство (5 речень).",q:[["Cuando era niño, ___ mucho. (jugar)",["jugaba","jugué","juego"],0],["Імперфект вживаємо для…",["звичок і фону в минулому","одноразової події","майбутнього"],0],["Mientras ella ___, él llegó. (dormir)",["dormía","durmió","duerme"],0]]},
+{lv:"A2",t:"Займенники-додатки й майбутній час",k:"Spanish direct object pronouns future tense",n:"<p><b>Додатки:</b> lo, la, los, las (кого/що), me, te, le, nos, les (кому). Стоять перед дієсловом: La veo. ¿Me lo das?</p><p><b>Майбутній час:</b> інфінітив + é, ás, á, emos, éis, án (hablaré, hablarás…). Неправильні: tendré, haré, diré, podré, vendré.</p>",w:[["el futuro","майбутнє"],["próximo","наступний"],["algún día","колись"],["pronto","скоро"],["tendré","матиму"],["haré","зроблю"],["diré","скажу"],["podré","зможу"]],s:"Розкажи про плани на наступний рік (5 речень).",q:[["Mañana yo ___ en casa. (estar)",["estaré","estoy","estuve"],0],["«Я її бачу» (про жінку):",["La veo","Lo veo","Le veo"],0],["Tener у майбутньому, yo:",["tendré","tenderé","teneré"],0]]},
+{lv:"B1",t:"Subjuntivo: теперішній",k:"Spanish present subjunctive",n:"<p><b>Утворення:</b> форма yo → відкинь -o → протилежне закінчення: hablar → hable, hables, hable, hablemos, habléis, hablen; comer → coma, comas…</p><p><b>Коли:</b> бажання (Quiero que vengas), оцінка (Es importante que estudies), сумнів (Dudo que sea verdad), побажання (Ojalá tengas suerte).</p>",w:[["espero que","сподіваюся, що"],["quiero que","хочу, щоб"],["es importante que","важливо, щоб"],["dudo que","сумніваюся, що"],["ojalá","дай Боже"],["aunque","хоча"],["para que","щоб"],["no creo que","не вірю, що"]],s:"Скажи 5 побажань другу з Ojalá і Espero que.",q:[["Quiero que tú ___. (venir)",["vengas","vienes","venir"],0],["Ojalá ___ buen tiempo. (hacer)",["haga","hace","hacer"],0],["Dudo que ella ___ la verdad. (saber)",["sepa","sabe","sabrá"],0]]},
+{lv:"B1",t:"Condicional і ввічливі прохання",k:"Spanish conditional tense",n:"<p><b>Утворення:</b> інфінітив + ía, ías, ía, íamos, íais, ían (hablaría, tendría, haría).</p><p><b>Вживання:</b> ввічливість (¿Podrías ayudarme?), порада (Yo en tu lugar estudiaría más), мрія (Me gustaría viajar), гіпотеза (Si pudiera, iría).</p>",w:[["podrías","чи міг би ти"],["me gustaría","я б хотів"],["yo en tu lugar","на твоєму місці"],["sería","було б"],["tendría","мав би"],["si pudiera","якби я міг"],["el consejo","порада"],["la oferta","пропозиція"]],s:"Дай 5 порад другу, який вчить мову (Yo en tu lugar…).",q:[["Ввічливо: ¿___ ayudarme?",["Podrías","Puedes","Podías"],0],["Me ___ viajar a Perú.",["gustaría","gusta","gustará"],0],["Yo en tu lugar ___ más.",["estudiaría","estudié","estudio"],0]]},
+{lv:"B1",t:"Perfecto й наказовий спосіб",k:"Spanish present perfect imperative",n:"<p><b>Perfecto:</b> he, has, ha, hemos, habéis, han + -ado/-ido (he hablado, has comido). Особливі: hecho, dicho, visto, escrito, puesto, vuelto.</p><p><b>Наказовий:</b> tú: Habla! Come! Escribe! Заперечний: No hables. Ввічливо: Hable usted.</p>",w:[["he hablado","я говорив"],["ya","вже"],["todavía no","ще ні"],["hecho","зроблено"],["dicho","сказано"],["visto","побачено"],["escribe","пиши"],["no te preocupes","не хвилюйся"]],s:"Розкажи, що ти вже зробив сьогодні (5 речень з he…).",q:[["Ya ___ la tarea. (hacer)",["he hecho","hice","hago"],0],["Наказ до tú (comer):",["Come","Comes","Comer"],0],["Todavía no he ___. (ver)",["visto","veído","vido"],0]]},
+{lv:"B2",t:"Умовні речення з si",k:"Spanish si clauses conditional",n:"<p><b>Реальне:</b> Si llueve, me quedo.</p><p><b>Нереальне теперішнє:</b> Si + imperfecto de subjuntivo → condicional: Si tuviera dinero, viajaría. (hablara, hablaras, hablara, habláramos, hablarais, hablaran; основа з форми ellos pretérito.)</p><p><b>Нереальне минуле:</b> Si hubiera estudiado, habría aprobado.</p>",w:[["si tuviera","якби я мав"],["habría","я б мав"],["hubiera","якби було"],["de haber sabido","якби знав"],["a no ser que","якщо тільки не"],["con tal de que","за умови, що"],["en caso de que","на випадок, якщо"],["siempre que","за умови, що"]],s:"Скажи 5 мрій у формі Si tuviera…, viajaría…",q:[["Si ___ dinero, viajaría. (tener)",["tuviera","tengo","tendré"],0],["Si hubiera estudiado, ___ aprobado.",["habría","he","había"],0],["«Якби я знав» (минуле):",["Si hubiera sabido","Si sé","Si sabré"],0]]},
+{lv:"B2",t:"Пасив, безособові, непряма мова",k:"Spanish passive voice reported speech",n:"<p><b>Пасив:</b> ser + participio (La casa fue construida en 1990). Часто краще <b>se</b>: Se habla español. Se venden casas.</p><p><b>Непряма мова:</b> Dijo que vendría. Dijo que tenía hambre. Preguntó si quería café. Часи зсуваються назад.</p>",w:[["se habla","говорять"],["se vende","продається"],["fue construido","було збудовано"],["dijo que","він сказав, що"],["preguntó si","запитав, чи"],["según","згідно з"],["aseguró que","запевнив, що"],["afirmó que","стверджував, що"]],s:"Перекажи розмову з другом: Me dijo que…",q:[["Se ___ español aquí.",["habla","hablan","hablado"],0],["«Продаються квартири»:",["Se venden pisos","Se vende pisos","Venden se pisos"],0],["Dijo que ___ mañana. (venir)",["vendría","vendrá","viene"],0]]},
+{lv:"B2",t:"Сполучники й зв’язність мови",k:"Spanish connectors linking words",n:"<p>Зв’язки роблять мову B2: <b>además</b> (крім того), <b>sin embargo / no obstante</b> (однак), <b>por lo tanto</b> (отже), <b>en cambio</b> (натомість), <b>a pesar de</b> (незважаючи на), <b>puesto que</b> (оскільки), <b>mientras que</b> (тоді як).</p><p>Приклад: Estudio mucho; sin embargo, me cuesta hablar.</p>",w:[["además","крім того"],["sin embargo","однак"],["por lo tanto","отже"],["en cambio","натомість"],["a pesar de","незважаючи на"],["puesto que","оскільки"],["mientras que","тоді як"],["no obstante","проте"]],s:"Розкажи про плюси й мінуси життя в місті, використай 4 зв’язки.",q:[["«Однак» іспанською:",["sin embargo","por lo tanto","además"],0],["«Отже»:",["por lo tanto","a pesar de","en cambio"],0],["A pesar ___ la lluvia, salimos.",["de","a","por"],0]]},
+{lv:"C1",t:"Ідіоми й розмовні вирази",k:"Spanish idioms expressions",n:"<p>Ідіоми не перекладають слово в слово, їх вчать цілими. Вживай у живій розмові, а не в офіційних текстах. Спробуй ужити кожну в реченні.</p>",w:[["estar en las nubes","витати в хмарах"],["costar un ojo de la cara","коштувати шалених грошей"],["meter la pata","ляпнути дурницю"],["ser pan comido","бути дуже легким"],["tomar el pelo","підсміюватися"],["no tener pelos en la lengua","казати прямо"],["echar una mano","допомогти"],["dar en el clavo","влучити в ціль"]],s:"Склади 4 речення з ідіомами про свій день.",q:[["Ser pan comido означає…",["бути дуже легким","бути голодним","смачно готувати"],0],["Meter la pata —",["ляпнути дурницю","купити ногу","піти пішки"],0],["Costar un ojo de la cara —",["бути дуже дорогим","мати гарні очі","втратити око"],0]]},
+{lv:"C1",t:"Тонкі відтінки: por/para, ser/estar",k:"Spanish por vs para ser vs estar advanced",n:"<p><b>Por:</b> причина, обмін, через, частина дня (por la mañana). <b>Para:</b> мета, адресат, дедлайн (Es para ti, para mañana).</p><p><b>Subjuntivo у відносних реченнях:</b> невідоме → subj (Busco un hotel que sea barato); відоме → indic (Tengo un hotel que es barato).</p><p><b>Ser/estar змінюють значення:</b> listo, aburrido, malo, rico.</p>",w:[["ser listo","бути кмітливим"],["estar listo","бути готовим"],["ser aburrido","бути нудним"],["estar aburrido","нудьгувати"],["ser malo","бути поганим"],["estar malo","хворіти"],["ser rico","бути багатим"],["estar rico","бути смачним"]],s:"Склади по реченню з кожною парою ser/estar.",q:[["Esto es ___ ti. (адресат)",["para","por","de"],0],["Ya ___ listo. (готовий)",["estoy","soy","tengo"],0],["Busco un hotel que ___ barato. (невідомий)",["sea","es","será"],0]]},
+{lv:"C2",t:"Стиль, регістри, ділова мова",k:"Spanish formal writing business Spanish",n:"<p><b>Лист:</b> Estimado señor García: / Me dirijo a usted para… / Le agradecería que… / Adjunto el documento. / Quedo a su disposición. / Atentamente.</p><p><b>Риторика:</b> no es que + subj; cuanto más… más…; lo cierto es que…; cabe destacar que…</p>",w:[["estimado","шановний"],["me dirijo a usted","звертаюся до вас"],["le agradecería que","був би вдячний, якби"],["adjunto","додаю"],["quedo a su disposición","залишаюся у вашому розпорядженні"],["atentamente","з повагою"],["cuanto más… más","чим більше… тим більше"],["lo cierto es que","правда в тому, що"]],s:"Напиши й прочитай вголос короткий офіційний лист (5 речень).",q:[["Закінчення офіційного листа:",["Atentamente","Hasta luego","Chao"],0],["«Додаю» до листа:",["adjunto","adjetivo","anexo mío"],0],["Le ___ que me respondiera.",["agradecería","agradezco","agradeció"],0]]},
+{lv:"C2",t:"Діалекти й мова носіїв",k:"Spanish dialects Latin America vs Spain",n:"<p><b>Voseo</b> (Аргентина, Уругвай): vos tenés, vos sos. <b>Ustedes</b> замість vosotros у Латинській Америці.</p><p><b>Лексика:</b> Іспанія: coche, ordenador, móvil. Лат. Америка: carro/auto, computadora, celular.</p><p><b>Вимова:</b> Іспанія розрізняє s і z/c(e,i) (θ), у Латинській Америці все як «с».</p>",w:[["vos","ти (Аргентина)"],["ustedes","ви (мн., Лат. Америка)"],["el carro","автомобіль (Лат. Америка)"],["la computadora","комп’ютер (Лат. Америка)"],["el celular","мобільний (Лат. Америка)"],["vale","добре, окей (Іспанія)"],["chévere","класно (Лат. Америка)"],["guay","круто (Іспанія)"]],s:"Скажи 5 речень з лексикою Іспанії й потім з лексикою Америки.",q:[["Vos tenés — це…",["аргентинське «ти маєш»","мексиканське «ви маєте»","іспанське «вони мають»"],0],["«Мобільний» в Іспанії:",["móvil","celular","carro"],0],["Vale в Іспанії означає…",["добре, окей","дорого","їдемо"],0]]}
+];
+LESSONS.push(...NEW);
+const LV=[["A1","Початківець"],["A2","Базовий"],["B1","Середній"],["B2","Вище середнього"],["C1","Просунутий"],["C2","Майстер"]];
+
+const UNL=()=>Math.max(7,...Object.keys(S.done).filter(k=>S.done[k]).map(k=>P[k]+1));
+const MORE=[
+{lv:"A2",t:"Подорожі й транспорт",k:"Spanish travel hotel train airport",n:"<p><b>Фрази:</b> Quisiera reservar una habitación. ¿A qué hora sale el tren? Un billete de ida y vuelta, por favor. ¿Dónde se factura el equipaje?</p><p>Ввічливе прохання: Quisiera + іменник/інфінітив. Питання про час: ¿A qué hora…? ¿Cuánto dura…?</p>",w:[["reservar","бронювати"],["ida y vuelta","туди й назад"],["el andén","платформа"],["facturar","здавати багаж"],["el retraso","затримка"],["la tarjeta de embarque","посадковий талон"],["alquilar","орендувати"],["la recepción","рецепція"]],s:"Розіграй діалог на рецепції готелю (6 реплік).",q:[["«Туди й назад»:",["ida y vuelta","solo ida","a la derecha"],0],["Facturar означає…",["здавати багаж","фотографувати","платити"],0],["Як ввічливо попросити номер?",["Quisiera una habitación","Dame cuarto","Yo cuarto quiero"],0]]},
+{lv:"A2",t:"Здоров’я: у лікаря",k:"Spanish at the doctor vocabulary",n:"<p><b>Скарги:</b> Me duele la garganta. Tengo fiebre / tos / un resfriado. Me siento mal.</p><p><b>Тривалість:</b> Tengo tos desde hace tres días. <b>Порада:</b> Debería descansar. Tiene que tomar una pastilla cada ocho horas.</p>",w:[["la consulta","прийом"],["me siento mal","мені погано"],["desde hace","вже (скільки часу)"],["tomar la temperatura","міряти температуру"],["la pastilla","таблетка"],["el jarabe","сироп"],["estar mareado","паморочиться голова"],["recetar","виписати"]],s:"Поясни лікарю, що болить і скільки днів (5 речень).",q:[["Desde ___ tres días.",["hace","hacer","hago"],0],["La pastilla —",["таблетка","сироп","рецепт"],0],["«Мені погано»:",["Me siento mal","Soy mal","Tengo mal"],0]]},
+{lv:"A2",t:"Робота й співбесіда",k:"Spanish job interview vocabulary",n:"<p><b>Про себе:</b> Trabajo como ingeniero. Llevo cinco años en esta empresa (вже 5 років). Busco un puesto en…</p><p><b>Запитання:</b> ¿Cuál es su experiencia? ¿Por qué quiere este trabajo? Відповідь: Tengo experiencia en…</p>",w:[["el currículum","резюме"],["la experiencia laboral","досвід роботи"],["el puesto","посада"],["solicitar","подавати заявку"],["contratar","наймати"],["el salario","заробітна плата"],["a tiempo completo","на повну ставку"],["el equipo","команда"]],s:"Проведи міні-співбесіду: 5 запитань і відповідей.",q:[["Llevo cinco años ___ esta empresa.",["en","de","por"],0],["Contratar означає…",["наймати","купувати","підписувати"],0],["Currículum —",["резюме","розклад","курс"],0]]},
+{lv:"B1",t:"Технології та інтернет",k:"Spanish technology internet vocabulary",n:"<p><b>Побутове:</b> Se me ha caído el internet (зник інтернет). Se me ha olvidado la contraseña. Hay que actualizar la aplicación.</p><p><b>Se me + дієслово</b> = «мені» випадково сталося. Se me perdió el móvil.</p>",w:[["la aplicación","застосунок"],["la cobertura","покриття мережі"],["la señal","сигнал"],["actualizar","оновлювати"],["iniciar sesión","увійти"],["cerrar sesión","вийти"],["el navegador","браузер"],["la copia de seguridad","резервна копія"]],s:"Розкажи про проблему з телефоном чи інтернетом (5 речень).",q:[["«Увійти в акаунт»:",["iniciar sesión","cerrar sesión","apagar"],0],["Se me ___ el móvil. (perder)",["perdió","perdí","pierdo"],0],["Actualizar —",["оновлювати","завантажувати","стерти"],0]]},
+{lv:"B1",t:"Новини й дискусія",k:"Spanish debate expressing opinions",n:"<p><b>Думка:</b> En mi opinión… · Creo que + indicativo · No creo que + subjuntivo. <b>Згода:</b> Estoy de acuerdo. Tienes razón. <b>Незгода:</b> No estoy de acuerdo. Estoy en contra.</p><p>Аргумент: Por un lado… por otro lado…</p>",w:[["en mi opinión","на мою думку"],["estar a favor","бути за"],["estar en contra","бути проти"],["tener razón","мати рацію"],["el argumento","аргумент"],["el debate","дебати"],["la postura","позиція"],["reconocer","визнавати"]],s:"Висловись про тему «Соцмережі: за чи проти» (6 речень).",q:[["No creo que ___ razón. (tener)",["tenga","tiene","tendrá"],0],["«Бути проти»:",["estar en contra","estar a favor","tener razón"],0],["Por un lado… —",["з одного боку…","в кінці…","навпаки…"],0]]},
+{lv:"B2",t:"Поступки й причини",k:"Spanish concessive causal clauses aunque",n:"<p><b>Поступка:</b> aunque + indic (факт): Aunque llueve, salgo. aunque + subj (гіпотеза): Aunque llueva, saldré. <b>Por más que / a pesar de que</b> (+ subj/indic).</p><p><b>Причина:</b> dado que, ya que, puesto que. <b>Мета:</b> con vistas a, para que + subj. <b>Тема:</b> acerca de, en cuanto a, en torno a.</p>",w:[["por más que","скільки б не"],["a pesar de que","попри те що"],["dado que","оскільки"],["ya que","бо"],["con vistas a","з метою"],["en torno a","навколо"],["acerca de","щодо"],["en cuanto a","стосовно"]],s:"Поясни рішення, використай aunque, dado que, en cuanto a.",q:[["Aunque ___ mañana, saldré. (llover, гіпотеза)",["llueva","llueve","lloverá"],0],["«Оскільки» (причина):",["dado que","aunque","para que"],0],["En cuanto a означає…",["стосовно","навколо","попри"],0]]}
+];
+LESSONS.push(...MORE);
+
+const MORE2=[
+{lv:"A2",t:"Кількості й ресторан",n:"<p><b>Кількості:</b> un kilo de, una botella de, un vaso de, un trozo de, una lata de, un paquete de. Після de артикля немає: un kilo de manzanas.</p><p><b>Ресторан:</b> ¿Qué va a tomar? De primero… de segundo… de postre… ¿Me trae la carta? La propina — чайові.</p>",w:[["un kilo de","кілограм"],["la botella","пляшка"],["el vaso","склянка"],["un trozo de","шматок"],["el primer plato","перша страва"],["el postre","десерт"],["la propina","чайові"],["la carta","меню"]],s:"Замов обід із трьох страв (6 реплік).",q:[["«Пляшка води»:",["una botella de agua","una botella agua","un botella de agua"],0],["El postre —",["десерт","суп","чайові"],0],["Un trozo ___ pan.",["de","con","a"],0]]},
+{lv:"B1",t:"Gerundio і тривалі дії",n:"<p><b>Форми:</b> -ando / -iendo: hablando, comiendo, viviendo. Особливі: leyendo, durmiendo, diciendo.</p><p><b>Estar + gerundio:</b> Estoy estudiando (зараз). <b>Seguir + gerundio:</b> Sigo trabajando (продовжую). <b>Llevar + gerundio:</b> Llevo un año aprendiendo español. <b>Ir + gerundio:</b> Voy mejorando.</p>",w:[["estoy estudiando","я зараз вчуся"],["seguir","продовжувати"],["llevar","(про час) уже"],["ir mejorando","поступово покращуватися"],["mientras tanto","тим часом"],["cada vez más","дедалі більше"],["poco a poco","потроху"],["de momento","поки що"]],s:"Розкажи, що робиш зараз і як давно вчиш мову.",q:[["Estoy ___ español. (aprender)",["aprendiendo","aprendido","aprender"],0],["Llevo un año ___.",["estudiando","estudiar","estudiado"],0],["Poco a poco —",["потроху","нарешті","завжди"],0]]},
+{lv:"B1",t:"Найвищий ступінь і оцінка",n:"<p><b>Superlativo:</b> el/la/los/las más + прикметник + de: Es el más alto de la clase. <b>-ísimo:</b> grandísimo, buenísimo. <b>Особливі:</b> el mejor, el peor, el mayor, el menor.</p><p><b>Кількість:</b> tanto… como, cada vez más, cuanto más… más.</p>",w:[["el mejor","найкращий"],["el peor","найгірший"],["carísimo","дуже дорогий"],["buenísimo","надзвичайно добрий"],["tan… como","такий… як"],["tanto como","стільки ж, скільки"],["con diferencia","з великим відривом"],["lo mejor","найкраще"]],s:"Розкажи про найкраще й найгірше у своєму місті.",q:[["Es ___ más alto de la clase.",["el","lo","la"],0],["Carísimo —",["дуже дорогий","дешевий","повільний"],0],["Cuanto más estudio, ___ aprendo.",["más","muy","tan"],0]]},
+{lv:"B2",t:"Відносні займенники й складні речення",n:"<p><b>que</b> (що, який), <b>quien/quienes</b> (хто, про людей), <b>el cual / la cual</b> (формально), <b>donde</b> (де), <b>cuyo/cuya</b> (чий).</p><p>Es el libro que compré. La mujer con quien hablé. Un país cuya capital es Madrid. <b>Lo que</b> = те, що: Lo que dices es verdad.</p>",w:[["cuyo","чий"],["el cual","котрий (формально)"],["lo que","те, що"],["quien","хто"],["por lo cual","через що"],["en el que","в якому"],["tal como","так, як"],["tal vez","можливо"]],s:"Склади 5 довгих речень із que, quien, cuyo.",q:[["La mujer con ___ hablé.",["quien","cuyo","donde"],0],["Un país ___ capital es Madrid.",["cuya","que","donde"],0],["Lo que dices ___ verdad. (ser)",["es","está","son"],0]]},
+{lv:"C1",t:"Колокації й стійкі сполучення",n:"<p>Носії обирають «своє» дієслово до слова: <b>hacer caso</b> (слухатися), <b>dar igual</b> (байдуже), <b>tener en cuenta</b> (враховувати), <b>llevar a cabo</b> (здійснити), <b>poner en marcha</b> (запустити), <b>echar de menos</b> (сумувати за), <b>darse cuenta de</b> (усвідомити), <b>hacer falta</b> (бути потрібним).</p>",w:[["hacer caso","слухатися"],["dar igual","бути байдужим"],["tener en cuenta","враховувати"],["llevar a cabo","здійснити"],["poner en marcha","запустити"],["echar de menos","сумувати за"],["darse cuenta de","усвідомити"],["hacer falta","бути потрібним"]],s:"Склади по реченню з кожною сполукою.",q:[["Echar de menos —",["сумувати за","викидати","забути"],0],["Tener en cuenta —",["враховувати","рахувати гроші","мати рахунок"],0],["Me da ___.",["igual","igualar","igualmente"],0]]},
+{lv:"C2",t:"Формальна й літературна мова",n:"<p><b>Futuro de subjuntivo</b> у правових текстах (Si alguien hubiere…). <b>Інверсія й посилення:</b> Apenas hubo llegado… <b>Формальне se:</b> Se ruega no fumar.</p><p><b>Лексика C2:</b> pese a, merced a, a tenor de, cabe + інфінітив, en aras de.</p>",w:[["pese a","попри"],["merced a","завдяки"],["a tenor de","відповідно до"],["cabe destacar","слід підкреслити"],["se ruega","просимо"],["apenas","ледве, щойно"],["sin lugar a dudas","безсумнівно"],["en aras de","в ім’я"]],s:"Напиши й прочитай вголос абзац формального тексту.",q:[["Merced a означає…",["завдяки","попри","замість"],0],["Se ruega no fumar —",["прохання не палити","заборона палити","вибачення"],0],["«Слід підкреслити»:",["Cabe destacar","Debe destaque","Hay destacar"],0]]}
+];
+LESSONS.push(...MORE2);
+const P=[],NO=[];LESSONS.map((l,i)=>i).sort((a,b)=>LV.findIndex(x=>x[0]==(LESSONS[a].lv||"A1"))-LV.findIndex(x=>x[0]==(LESSONS[b].lv||"A1"))||a-b).forEach((i,k)=>{P[i]=k;NO[i]=k+1});
+
+const SOUNDS=[["a","casa","а"],["e","mesa","е"],["h","hola","не читається"],["j","jamón","х"],["ñ","España","нь"],["ll","calle","й"],["qu","queso","к"],["z","zapato","с"],["rr","perro","розкотисте р"],["v","vaso","б"]];
+
+
+const VOC=[
+["Числа","cero|нуль;uno|один;dos|два;tres|три;cuatro|чотири;cinco|п’ять;seis|шість;siete|сім;ocho|вісім;nueve|дев’ять;diez|десять;once|одинадцять;doce|дванадцять;trece|тринадцять;catorce|чотирнадцять;quince|п’ятнадцять;dieciséis|шістнадцять;diecisiete|сімнадцять;dieciocho|вісімнадцять;diecinueve|дев’ятнадцять;veinte|двадцять;treinta|тридцять;cuarenta|сорок;cincuenta|п’ятдесят;sesenta|шістдесят;setenta|сімдесят;ochenta|вісімдесят;noventa|дев’яносто;cien|сто;mil|тисяча"],
+["Дні, місяці, час","lunes|понеділок;martes|вівторок;miércoles|середа;jueves|четвер;viernes|п’ятниця;sábado|субота;domingo|неділя;hoy|сьогодні;mañana|завтра;ayer|вчора;ahora|зараз;la semana|тиждень;el mes|місяць;el año|рік;la hora|година;el día|день;la tarde|вечір, пообіддя;temprano|рано;tarde|пізно;enero|січень;febrero|лютий;marzo|березень;abril|квітень;mayo|травень;junio|червень;julio|липень;agosto|серпень;septiembre|вересень;octubre|жовтень;noviembre|листопад;diciembre|грудень"],
+["Кольори","rojo|червоний;azul|синій;verde|зелений;amarillo|жовтий;negro|чорний;blanco|білий;gris|сірий;naranja|помаранчевий;rosa|рожевий;marrón|коричневий"],
+["Родина й люди","la madre|мати;el padre|батько;el hermano|брат;la hermana|сестра;el hijo|син;la hija|дочка;el abuelo|дідусь;la abuela|бабуся;el tío|дядько;la tía|тітка;el primo|двоюрідний брат;el marido|чоловік (подружжя);la mujer|жінка, дружина;el hombre|чоловік;el niño|хлопчик;la niña|дівчинка;el amigo|друг;la amiga|подруга;el chico|хлопець;la chica|дівчина"],
+["Їжа й напої","el pan|хліб;la leche|молоко;el queso|сир;la carne|м’ясо;el pollo|курка;el pescado|риба;el huevo|яйце;la fruta|фрукти;la manzana|яблуко;el plátano|банан;la naranja|апельсин;la verdura|овочі;la patata|картопля;el tomate|помідор;el arroz|рис;la sopa|суп;la ensalada|салат;el azúcar|цукор;la sal|сіль;el desayuno|сніданок;la comida|обід;la cena|вечеря;el vino|вино;la cerveza|пиво;el zumo|сік;el té|чай;el restaurante|ресторан;el menú|меню;delicioso|смачний"],
+["Дім і речі","la habitación|кімната;la cocina|кухня;el baño|ванна;el dormitorio|спальня;la puerta|двері;la ventana|вікно;la mesa|стіл;la silla|стілець;la cama|ліжко;el libro|книга;el teléfono|телефон;el ordenador|комп’ютер;la llave|ключ;la bolsa|сумка;el coche|автомобіль;el dinero|гроші"],
+["Дієслова","ser|бути (хто);estar|бути (де);llamarse|називатися;aprender|вчити;beber|пити;leer|читати;escribir|писати;escuchar|слухати;mirar|дивитися;comprar|купувати;vender|продавати;abrir|відкривати;cerrar|закривати;necesitar|потребувати;buscar|шукати;encontrar|знаходити;llegar|прибувати;salir|виходити;entrar|входити;pagar|платити;tomar|брати, пити;cocinar|готувати;bailar|танцювати;cantar|співати;jugar|грати;correr|бігати;caminar|ходити;viajar|подорожувати;esperar|чекати;ayudar|допомагати;entender|розуміти;saber|знати;conocer|знати (людину);pensar|думати;volver|повертатися;pedir|просити;decir|казати;ver|бачити;dar|давати;poner|класти;venir|приходити;llamar|дзвонити;usar|користуватися;empezar|починати;terminar|закінчувати;olvidar|забувати;recordar|пам’ятати;sentir|відчувати"],
+["Прикметники","grande|великий;pequeño|маленький;bueno|добрий;malo|поганий;nuevo|новий;viejo|старий;joven|молодий;alto|високий;bajo|низький;guapo|гарний;feo|негарний;simpático|симпатичний;inteligente|розумний;divertido|веселий;aburrido|нудний;cansado|втомлений;contento|задоволений;triste|сумний;enfermo|хворий;rápido|швидкий;lento|повільний;fácil|легкий;difícil|важкий;caliente|гарячий;frío|холодний;limpio|чистий;sucio|брудний;lleno|повний;vacío|порожній"],
+["Місця","la ciudad|місто;el pueblo|село;el país|країна;la escuela|школа;la universidad|університет;el trabajo|робота;el banco|банк;el hospital|лікарня;la farmacia|аптека;el supermercado|супермаркет;la tienda|магазин;el mercado|ринок;el parque|парк;la playa|пляж;el museo|музей;la estación|вокзал;el aeropuerto|аеропорт;la plaza|площа;el cine|кіно"],
+["Тіло й здоров’я","la cabeza|голова;el ojo|око;la nariz|ніс;la boca|рот;la oreja|вухо;el brazo|рука (до кисті);la mano|кисть;la pierna|нога;el pie|стопа;el corazón|серце;la espalda|спина;el estómago|живіт;el médico|лікар;la medicina|ліки;el dolor|біль"],
+["Одяг, погода, пори року","la camisa|сорочка;la camiseta|футболка;los pantalones|штани;el vestido|сукня;la falda|спідниця;los zapatos|взуття;el abrigo|пальто;el sombrero|капелюх;el sol|сонце;la lluvia|дощ;la nieve|сніг;el viento|вітер;la nube|хмара;la primavera|весна;el verano|літо;el otoño|осінь;el invierno|зима"],
+["Слова-зв’язки","y|і;o|або;pero|але;porque|тому що;también|також;muy|дуже;mucho|багато;poco|мало;todo|все;nada|нічого;siempre|завжди;nunca|ніколи;a veces|іноді;aquí|тут;allí|там;cerca|близько;lejos|далеко;con|з;sin|без;para|для;sí|так;no|ні;bien|добре;mal|погано;ya|вже;todavía|ще;luego|потім;antes|раніше;después|після"],
+["Корисні фрази","¿cómo estás?|як справи?;muy bien|дуже добре;encantado|приємно (чол.);de nada|нема за що;lo siento|вибач, мені шкода;¿cómo te llamas?|як тебе звати?;¿de dónde eres?|звідки ти?;¿cuántos años tienes?|скільки тобі років?;¿qué hora es?|котра година?;no sé|не знаю;¿puede repetir?|повторіть, будь ласка;¿habla inglés?|ви говорите англійською?;con permiso|з вашого дозволу;salud|на здоров’я;buen provecho|смачного;feliz cumpleaños|з днем народження"],
+["Подорожі й транспорт","el viaje|подорож;la maleta|валіза;el pasaporte|паспорт;el vuelo|рейс;la reserva|бронювання;el equipaje|багаж;la entrada|вхід, квиток;la salida|вихід;el mapa|мапа;el turista|турист;el destino|пункт призначення;la frontera|кордон;el taxi|таксі;la parada|зупинка;el metro|метро;el tren|потяг;el barco|корабель;el autobús|автобус;la gasolinera|заправка",8],
+["Робота й гроші","la empresa|компанія;el jefe|начальник;el compañero|колега;el sueldo|зарплата;el contrato|контракт;la reunión|нарада;el horario|розклад;la entrevista|співбесіда;el ingeniero|інженер;el abogado|юрист;el camarero|офіціант;el cocinero|кухар;el conductor|водій;la tarjeta|картка;el precio|ціна;el descuento|знижка;ahorrar|заощаджувати;gastar|витрачати;prestar|позичати",8],
+["Здоров’я й лікар","la salud|здоров’я;la fiebre|температура;la tos|кашель;el resfriado|застуда;la gripe|грип;la receta|рецепт;la cita|запис, зустріч;el dentista|стоматолог;la enfermera|медсестра;la herida|рана;la alergia|алергія;el seguro|страховка;doler|боліти;curar|лікувати;descansar|відпочивати;la urgencia|невідкладна допомога",8],
+["Природа й тварини","el perro|собака;el gato|кіт;el pájaro|птах;el caballo|кінь;la vaca|корова;el pez|риба;el árbol|дерево;la flor|квітка;el río|річка;el mar|море;la montaña|гора;el bosque|ліс;el lago|озеро;la isla|острів;el cielo|небо;la luna|місяць;la estrella|зірка;la tierra|земля;el fuego|вогонь;el campo|поле, село",8],
+["Емоції й риси характеру","la alegría|радість;la tristeza|сум;el miedo|страх;el enfado|злість;la sorpresa|подив;el amor|любов;la esperanza|надія;nervioso|нервовий;orgulloso|гордий;celoso|ревнивий;tímido|сором’язливий;generoso|щедрий;amable|люб’язний;perezoso|лінивий;trabajador|працьовитий;valiente|сміливий;honesto|чесний;paciente|терплячий",8],
+["Освіта й хобі","la clase|урок, заняття;el examen|іспит;la nota|оцінка;la tarea|домашнє завдання;el curso|курс;el deporte|спорт;el fútbol|футбол;la música|музика;la pintura|живопис;la película|фільм;el juego|гра;la fiesta|вечірка;el concierto|концерт;nadar|плавати;montar en bicicleta|їздити на велосипеді;la excursión|похід",8],
+["Технології","el móvil|мобільний;la pantalla|екран;el correo|пошта;el mensaje|повідомлення;la contraseña|пароль;el enlace|посилання;la red|мережа;el archivo|файл;descargar|завантажувати;enviar|надсилати;conectar|під’єднувати;apagar|вимикати;encender|вмикати;guardar|зберігати;la batería|батарея;el cargador|зарядка",8],
+["Суспільство й новини","el gobierno|уряд;la ley|закон;la política|політика;las elecciones|вибори;el ciudadano|громадянин;la noticia|новина;el periódico|газета;la sociedad|суспільство;la economía|економіка;la guerra|війна;la paz|мир;el derecho|право;la huelga|страйк;la manifestación|демонстрація;el medio ambiente|довкілля;el cambio climático|зміна клімату;la desigualdad|нерівність;la inmigración|імміграція",15],
+["Абстрактні поняття","la opinión|думка;la razón|причина, розум;el problema|проблема;la solución|рішення;la experiencia|досвід;la diferencia|різниця;la verdad|правда;la libertad|свобода;la costumbre|звичка, звичай;la ventaja|перевага;la desventaja|недолік;el sentido|сенс;el recuerdo|спогад;el éxito|успіх;el fracaso|невдача;el esfuerzo|зусилля;el objetivo|мета;el valor|цінність",15],
+["Дієслова рівня B1","conseguir|досягати;lograr|вдаватися;mejorar|покращувати;cambiar|змінювати;decidir|вирішувати;explicar|пояснювати;recomendar|радити;sugerir|пропонувати;compartir|ділитися;discutir|сперечатися;convencer|переконувати;aprovechar|використовувати;quejarse|скаржитися;preocuparse|хвилюватися;acordarse|згадувати;parecer|здаватися;dedicarse|займатися;enterarse|дізнаватися",15]];
+const WORDS=VOC.flatMap(([c,x,m])=>x.split(";").map(y=>{const p=y.split("|");p.m=m||0;return p}));
+const ALL=()=>{const m=new Map(),u=UNL();[...LESSONS.filter((l,i)=>P[i]<=u).flatMap(l=>l.w),...WORDS.filter(w=>w.m<=u)].forEach(w=>m.set(w[0],w));return[...m.values()]};
+const ALLX=()=>{const m=new Map();[...LESSONS.flatMap(l=>l.w),...WORDS].forEach(w=>m.set(w[0],w));return[...m.values()]};
+/* ============ ЛОГІКА САЙТУ ============ */
+const $=s=>document.querySelector(s),main=$("#main");
+let S={done:{},best:{},known:{},days:[]};
+let DB=null,AS=null,OWNER=false,UID=null,ME="",PK="",VID={};Object.assign(VID,VIDEOS);if(AVATAR)VID.avatar=AVATAR;
+const UD=()=>DB.collection("users").doc(UID);
+const save=()=>{if(DB){UD().set(S).catch(()=>{})}else{try{localStorage.setItem(PK,JSON.stringify(S))}catch(e){}}};
+const touch=()=>{const d=new Date().toISOString().slice(0,10);if(!S.days.includes(d))S.days.push(d);save()};
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const forvo=w=>"https://forvo.com/word/"+encodeURIComponent(w.replace(/[¿?¡!]/g,""))+"/#es";
+const TABS=[["lessons","Уроки"],["cards","Слова"],["dict","Словник"],["games","Ігри"],["tests","Тести"],["sounds","Вимова"],["progress","Прогрес"],["plan","План"]];
+let tab="lessons",cur=null,cq=null,flip=false;
+
+$("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
+$("#nav").onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;cur=null;draw()}};
+
+function draw(){clearInterval(window._tm);if(window._vt)window._vt();if(!ME)return loginScreen();
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==tab));
+  ({plan:vPlan,games:vGames,dict:vDict,lessons:vLessons,cards:vCards,tests:vTests,sounds:vSounds,progress:vProgress})[tab]();
+  window.scrollTo(0,0);
+}
+function video(v,i){
+ if(VID[NO[i]])return `<div class="video"><video controls playsinline src="${VID[NO[i]]}"></video></div><div id="up"></div>`;
+ if(v&&v.startsWith("yt:")){const id=v.slice(3);return `<div class="video"><iframe src="https://www.youtube.com/embed/${id}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div><p><a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener">Відео не відтворюється? Відкрити на YouTube</a></p><div id="up"></div>`}
+ return `<div id="vp"></div><div id="up"></div>`;
+}
+function vLessons(){
+  if(cur===null){
+    main.innerHTML=`<h2>Уроки</h2><p>Проходь по порядку: відео, слова, говоріння, тест. Рівні від A1 до C2.</p>`+LV.map(([c,n])=>{const ls=LESSONS.map((l,i)=>[l,i]).filter(([l])=>(l.lv||"A1")==c);return ls.length?`<h3>Рівень ${c}: ${n}</h3><div class="grid">`+ls.map(([l,i])=>`<button class="les ${S.done[i]?"done":""}" onclick="cur=${i};draw()"><b>Урок ${NO[i]}${S.done[i]?" ✓":""}</b>${l.t}</button>`).join("")+`</div>`:""}).join("");
+    return;
+  }
+  const l=LESSONS[cur];
+  main.innerHTML=`<button class="btn alt" onclick="cur=null;draw()">До списку</button>
+  <h2>Урок ${NO[cur]}: ${l.t}</h2>
+  ${video(l.v,cur)}
+  <div class="box">${l.n}</div>
+  <h3>Слова (натисни 🔊, щоб почути)</h3>
+  <div class="scroll"><table>${l.w.map(w=>`<tr><td><button class="sp" data-say="${w[0]}">🔊</button> <b>${w[0]}</b></td><td>${w[1]}</td></tr>`).join("")}</table></div>
+  <div class="box task"><b>Говоріння:</b> ${l.s}</div>
+  <h3>Ігри уроку</h3><div class="grid" id="lg"></div><div id="gm"></div><h3>Тест до уроку</h3><div class="box" id="qz"></div>
+  <button class="btn" id="dn">${S.done[cur]?"Урок пройдено ✓":"Позначити пройденим"}</button>`;
+  quiz(shuffle(l.q),$("#qz"),"l"+cur);gameMenu(l.w);startPlayer(l,cur);ownerUp(cur);
+  $("#dn").onclick=()=>{S.done[cur]=!S.done[cur];touch();draw()};
+}
+function quiz(qs,box,key){
+  let i=0,sc=0;
+  (function step(){
+    if(i>=qs.length){
+      const p=Math.round(sc/qs.length*100);
+      if(key){S.best[key]=Math.max(S.best[key]||0,p);addXP(sc*3)}
+      box.innerHTML=`<h3>Результат: ${sc} з ${qs.length} (${p}%)</h3><p>${p==100?"¡Excelente! Чудово!":p>=70?"Добре! Ще трохи повтори.":"Повтори урок і спробуй ще раз."}</p><button class="btn">Пройти ще раз</button>`;
+      box.querySelector("button").onclick=()=>{i=0;sc=0;step()};return;
+    }
+    const [t,o,c]=qs[i];
+    box.innerHTML=`<small>Питання ${i+1} з ${qs.length}</small><h3 style="margin-top:4px">${t}</h3>`;
+    shuffle(o.map((x,k)=>[x,k])).forEach(([x,k])=>{
+      const b=document.createElement("button");b.className="opt";b.textContent=x;
+      b.onclick=()=>{
+        if(box.dataset.a==i)return;box.dataset.a=i;
+        if(k==c){sc++;b.classList.add("ok")}else{b.classList.add("bad");[...box.querySelectorAll(".opt")].find(z=>z.textContent==o[c]).classList.add("ok")}
+        const n=document.createElement("button");n.className="btn";n.textContent=i+1<qs.length?"Далі":"Результат";
+        n.onclick=()=>{i++;step()};box.appendChild(n);
+      };
+      box.appendChild(b);
+    });
+  })();
+}
+const due=()=>ALL().filter(w=>S.srs&&S.srs[w[0]]&&S.srs[w[0]].d<=new Date().toISOString().slice(0,10));
+function vCards(){
+  if(!cq){cq=[...shuffle(due()),...shuffle(ALL().filter(w=>!S.known[w[0]]))];flip=false}
+  if(!cq.length){
+    main.innerHTML=`<h2>Слова</h2><div class="box">Усі слова вивчено! ¡Muy bien! <br><button class="btn" id="rs">Почати спочатку</button></div>`;
+    $("#rs").onclick=()=>{S.known={};save();cq=null;draw()};return;
+  }
+  const w=cq[0];
+  main.innerHTML=`<h2>Слова</h2><p>Залишилось: ${cq.length} (повторення сьогодні: ${due().length}). Натисни на картку, щоб перевернути.</p>
+  <div class="card" id="cd" tabindex="0">${flip?w[1]:w[0]}<small>${flip?"":"натисни, щоб побачити переклад"}</small></div>
+  <p><button class="btn alt" data-say="${w[0]}">🔊 Прослухати</button></p>
+  <button class="btn" id="kn">Знаю</button><button class="btn alt" id="nk">Ще вчу</button>`;
+  $("#cd").onclick=()=>{flip=!flip;vCards()};
+  $("#kn").onclick=()=>{S.srs=S.srs||{};const e=S.srs[w[0]]||{b:-1};e.b=Math.min(5,e.b+1);const dd=new Date();dd.setDate(dd.getDate()+[1,3,7,16,35,90][e.b]);e.d=dd.toISOString().slice(0,10);S.srs[w[0]]=e;S.known[w[0]]=1;cq.shift();flip=false;touch();vCards()};
+  $("#nk").onclick=()=>{if(S.srs&&S.srs[w[0]])S.srs[w[0]].b=-1;cq.push(cq.shift());flip=false;vCards()};
+}
+function vTests(){
+  main.innerHTML=`<h2>Тести</h2><button class="btn" id="big">Великий тест (30 питань)</button><button class="btn alt" id="vt">Тест зі слів (20)</button><button class="btn alt" id="at">Аудіо-тест (10)</button>
+  <p>Найкращий результат: ${S.best.big!=null?S.best.big+"%":"ще не проходив"}</p><div class="box" id="qz" hidden></div>
+  <h3>Тести по темах</h3><div class="grid">`+LESSONS.map((l,i)=>`<button class="les" data-i="${i}"><b>Урок ${NO[i]}</b>${l.t}<br><small>${S.best["l"+i]!=null?S.best["l"+i]+"%":"—"}</small></button>`).join("")+`</div>`;
+  const run=(qs,k)=>{const b=$("#qz");b.hidden=false;delete b.dataset.a;quiz(qs,b,k);b.scrollIntoView()};
+  $("#big").onclick=()=>run(shuffle(LESSONS.filter((l,i)=>P[i]<=UNL()).flatMap(l=>l.q)).slice(0,30),"big");
+  const mk=(n,m)=>{const a=ALL();return shuffle(a).slice(0,n).map(w=>{const k=m=="m"?(Math.random()<.5?"u":"e"):m;const o=shuffle(a.filter(x=>x[1]!=w[1]&&x[0]!=w[0])).slice(0,2).map(x=>k=="e"?x[0]:x[1]);const t=k=="u"?"Що означає «"+w[0]+"»?":k=="e"?"Як буде «"+w[1]+"» іспанською?":`<button class="sp" data-say="${w[0]}">🔊</button> Послухай і вибери переклад`;return[t,o.concat(k=="e"?w[0]:w[1]),2]})};
+  $("#vt").onclick=()=>run(mk(20,"m"),"voc");$("#at").onclick=()=>run(mk(10,"a"),"aud");
+  document.querySelectorAll(".les").forEach(b=>b.onclick=()=>run(shuffle(LESSONS[b.dataset.i].q),"l"+b.dataset.i));
+}
+
+let VC=[],warned=0,CFG={uk:"",es:"",sr:.7};try{Object.assign(CFG,JSON.parse(localStorage.getItem("hb_cfg")||"{}"))}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem("hb_cfg",JSON.stringify(CFG))}catch(e){}};
+const pickV=c=>{const vs=VC.filter(x=>x.lang.replace("_","-").toLowerCase().startsWith(c));if(!vs.length)return null;const sv=vs.find(x=>x.name==CFG[c]);if(sv)return sv;const sc=v=>{const n=v.name.toLowerCase();return(/natural|neural|online|premium|enhanced|siri/.test(n)?3:0)+(/google|microsoft/.test(n)?1:0)+(v.localService?0:1)};return vs.sort((a,b)=>sc(b)-sc(a))[0]};
+const lv=()=>{try{VC=speechSynthesis.getVoices()}catch(e){}};lv();try{speechSynthesis.onvoiceschanged=lv}catch(e){}
+function speak(t){
+ if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance=="undefined"){alert("Цей застосунок не вміє озвучувати слова. Відкрий посилання в Chrome (Android) або Safari (iPhone).");return}
+ try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.resume()}catch(e){}
+ const u=new SpeechSynthesisUtterance(t.replace(/[¿?¡!]/g,""));u.lang="es-ES";u.rate=Math.max(.5,CFG.sr+.1);
+ lv();const v=pickV("es");
+ if(v)u.voice=v;else if(VC.length&&!warned){warned=1;alert("На телефоні немає іспанського голосу. Android: Налаштування, Мова, Синтез мовлення. iPhone: Універсальний доступ, Усне мовлення, Голоси, Іспанська.")}
+ speechSynthesis.speak(u);
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)speak(b.dataset.say)});
+function vDict(){
+ main.innerHTML=`<h2>Словник: ${ALLX().length} слів</h2><p>Натисни 🔊, щоб почути слово.</p><input id="sq" class="inp" placeholder="Пошук іспанською або українською" aria-label="Пошук"><div id="dl"></div>`;
+ const cats=[...VOC,["З уроків",LESSONS.flatMap(l=>l.w).map(w=>w.join("|")).join(";")]];
+ const f=()=>{const q=$("#sq").value.toLowerCase();$("#dl").innerHTML=cats.map(([c,x])=>{const r=x.split(";").map(y=>y.split("|")).filter(w=>!q||w.join(" ").toLowerCase().includes(q));return r.length?`<h3>${c}</h3><div class="scroll"><table>${r.map(w=>`<tr><td><button class="sp" data-say="${w[0]}">🔊</button> <b>${w[0]}</b></td><td>${w[1]}</td></tr>`).join("")}</table></div>`:""}).join("")};
+ $("#sq").oninput=f;f();
+}
+
+function who(){const w=$("#who");w.textContent="";if(!ME)return;const n=document.createElement("span");n.textContent="👤 "+ME;w.appendChild(n);
+ const b=document.createElement("button");b.className="lnk";b.textContent="Вийти";b.onclick=()=>FBAUTH.signOut();w.appendChild(b)}
+function loginScreen(){
+ main.innerHTML=`<h2>Вхід</h2><div class="box"><p>Увійди або створи акаунт. У кожного свій окремий прогрес.</p><input id="em" class="inp" type="email" placeholder="Електронна пошта" autocomplete="email"><input id="pw" class="inp" type="password" placeholder="Пароль (мінімум 6 символів)" autocomplete="current-password"><button class="btn" id="li">Увійти</button><button class="btn alt" id="su">Створити акаунт</button><button class="btn alt" id="fp">Забув пароль</button><p id="er"></p></div>`;
+ const er=m=>{$("#er").textContent=m},E=()=>$("#em").value.trim(),P=()=>$("#pw").value;
+ const msg=e=>({"auth/invalid-email":"Невірна пошта.","auth/weak-password":"Пароль закороткий (мінімум 6 символів).","auth/email-already-in-use":"Така пошта вже зареєстрована.","auth/invalid-credential":"Невірна пошта або пароль.","auth/user-not-found":"Акаунта немає.","auth/wrong-password":"Невірний пароль.","auth/missing-password":"Введи пароль."}[e.code]||"Помилка: "+e.code);
+ $("#li").onclick=()=>FBAUTH.signInWithEmailAndPassword(E(),P()).catch(e=>er(msg(e)));
+ $("#su").onclick=()=>FBAUTH.createUserWithEmailAndPassword(E(),P()).catch(e=>er(msg(e)));
+ $("#fp").onclick=()=>FBAUTH.sendPasswordResetEmail(E()).then(()=>er("Лист для зміни пароля надіслано на пошту.")).catch(e=>er(msg(e)));
+}
+let FBAUTH=null;
+function init(){
+ if(typeof firebase=="undefined"||FBC.apiKey.startsWith("ВСТАВ")){main.innerHTML=`<div class="box"><b>Сайт ще не підключено до Firebase.</b><br>Відкрий файл у Блокноті, знайди FBC на початку скрипта й встав свої налаштування Firebase. Інструкція є в чаті.</div>`;return}
+ firebase.initializeApp(FBC);FBAUTH=firebase.auth();const fs=firebase.firestore();
+ FBAUTH.onAuthStateChanged(async u=>{
+  if(!u){DB=null;UID=null;ME="";who();loginScreen();return}
+  UID=u.uid;ME=u.displayName||u.email.split("@")[0];DB=fs;S={done:{},best:{},known:{},days:[]};
+  main.innerHTML="<p>Завантаження…</p>";
+  try{const x=await UD().get();if(x.exists)Object.assign(S,x.data())}catch(e){}
+  cq=null;who();draw();
+ });
+}
+function ownerUp(i){
+ if(!(OWNER&&AS&&$("#up")))return;
+ $("#up").innerHTML=`<div class="box task"><b>Фото вчительки:</b> <input type="file" accept="image/*" id="af"> <span id="as"></span></div><div class="box task"><b>Панель вчительки:</b> завантаж відео цього уроку (mp4, до 20 МБ). Учні побачать його одразу.<br><input type="file" accept="video/*" id="vf"> <span id="vs"></span></div>`;
+ $("#af").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#as").textContent="Завантажую…";try{const r=await AS.upload(f);VID.avatar=r.url;await DB.collection("course").doc("videos").set(VID);draw()}catch(x){$("#as").textContent="Не вдалося."}};
+ $("#vf").onchange=async e=>{const f=e.target.files[0];if(!f)return;$("#vs").textContent="Завантажую…";
+  try{const r=await AS.upload(f);VID[i]=r.url;await DB.collection("course").doc("videos").set(VID);draw()}catch(x){$("#vs").textContent="Не вдалося завантажити. Спробуй менший файл."}}
+}
+
+const addXP=n=>{S.xp=(S.xp||0)+n;touch()};
+function gameMenu(pool){
+ const GL=[["Знайди пари","картки зі словами",()=>gMemory(pool)],["Блискавка","30 секунд",()=>gSpeed(pool)],["Склади слово","з перемішаних літер",()=>gWrite(pool,"s")],["Напиши слово","за перекладом",()=>gWrite(pool,"t")],["Диктант","на слух",()=>gWrite(pool,"d")]];
+ GL.forEach(([x,y,f])=>{const e=document.createElement("button");e.className="les";e.innerHTML="<b>"+x+"</b>"+y;e.onclick=f;$("#lg").appendChild(e)});
+}
+function vGames(){main.innerHTML=`<h2>Ігри зі словами</h2><p>Вчи слова граючи, використовуючи слова, відкриті на твоєму рівні. Зараз: <b>${S.xp||0} XP</b>.</p><div class="grid" id="lg"></div><div id="gm"></div>`;gameMenu(ALL())}
+function gMemory(pool){
+ const B=$("#gm")||main,pick=shuffle(pool||ALL()).slice(0,6),cards=shuffle(pick.flatMap(w=>[{k:w[0],t:w[0],es:1},{k:w[0],t:w[1]}]));
+ let open=[],lock=false,found=0,moves=0;
+ B.innerHTML=`<div class="box"><h3>Знайди пари</h3><p>Ходів: <b id="mv">0</b></p><div class="mem" id="mg"></div><p id="ms"></p><button class="btn alt" id="nx">Нова гра</button></div>`;
+ const g=$("#mg");
+ cards.forEach(c=>{const b=document.createElement("button");b.className="mc";b.textContent="?";b.onclick=()=>{
+  if(lock||b.classList.contains("up")||b.classList.contains("ok"))return;
+  b.classList.add("up");b.textContent=c.t;if(c.es)speak(c.t);open.push([b,c]);
+  if(open.length==2){moves++;$("#mv").textContent=moves;const[[b1,c1],[b2,c2]]=open;open=[];
+   if(c1.k==c2.k){b1.classList.add("ok");b2.classList.add("ok");found++;addXP(10);if(found==pick.length)$("#ms").innerHTML="<b>Готово! ¡Muy bien!</b>"}
+   else{lock=true;setTimeout(()=>{[b1,b2].forEach(x=>{x.classList.remove("up");x.textContent="?"});lock=false},900)}}};
+  g.appendChild(b)});
+ $("#nx").onclick=()=>gMemory(pool);
+}
+function gSpeed(pool){
+ let t=30,sc=0;const a=pool||ALL(),B=$("#gm")||main;
+ B.innerHTML=`<div class="box"><h3>Блискавка</h3><b id="tm">30</b> с · рахунок <b id="sc">0</b><div id="qq"></div><button class="btn alt" id="nx">Заново</button></div>`;
+ const next=()=>{const w=a[Math.random()*a.length|0],o=shuffle([w,...shuffle(a.filter(x=>x[1]!=w[1])).slice(0,3)]),q=$("#qq");
+  q.innerHTML=`<h3>${w[0]}</h3>`;o.forEach(x=>{const b=document.createElement("button");b.className="opt";b.textContent=x[1];
+   b.onclick=()=>{if(t<=0)return;if(x==w){sc++;$("#sc").textContent=sc;next()}else{b.classList.add("bad");t=Math.max(0,t-2)}};q.appendChild(b)})};
+ next();
+ window._tm=setInterval(()=>{t--;$("#tm").textContent=t;if(t<=0){clearInterval(window._tm);S.rec=S.rec||{};S.rec.speed=Math.max(S.rec.speed||0,sc);addXP(sc*2);$("#qq").innerHTML=`<h3>Час вийшов! Слів: ${sc}. Рекорд: ${S.rec.speed}. +${sc*2} XP</h3>`}},1000);
+ $("#nx").onclick=()=>{clearInterval(window._tm);gSpeed(pool)};
+}
+function gWrite(pool,m){
+ const B=$("#gm")||main,qs=shuffle(pool||ALL()).slice(0,10);let i=0,sc=0;
+ const nz=x=>x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[¿?¡!.,]/g,"").trim();
+ (function step(){
+  if(i>=qs.length){addXP(sc*4);B.innerHTML=`<div class="box"><h3>Готово: ${sc} з ${qs.length}. +${sc*4} XP</h3><button class="btn" id="ag">Ще раз</button></div>`;$("#ag").onclick=()=>gWrite(pool,m);return}
+  const w=qs[i];
+  const hint=m=="s"?`<p>Літери: <b style="letter-spacing:.2em">${shuffle([...w[0].replace(/ /g,"")]).join(" ")}</b></p>`:m=="d"?`<p><button class="btn alt" id="pl">🔊 Послухати</button></p>`:"";
+  B.innerHTML=`<div class="box"><small>${i+1} з ${qs.length}</small><h3>${m=="d"?"Напиши, що почув":"Напиши іспанською: «"+w[1]+"»"}</h3>${hint}<input id="wi" class="inp" autocomplete="off" autocapitalize="off"><button class="btn" id="ck">Перевірити</button><p id="fb"></p></div>`;
+  if($("#pl")){$("#pl").onclick=()=>speak(w[0])}
+  let d=0;const ck=()=>{if(d){i++;step();return}d=1;const ok=nz($("#wi").value)==nz(w[0]);if(ok)sc++;$("#fb").innerHTML=(ok?"✅ ":"❌ ")+"Правильно: <b>"+w[0]+"</b> — "+w[1];$("#ck").textContent=i+1<qs.length?"Далі":"Результат"};
+  $("#ck").onclick=ck;$("#wi").onkeydown=e=>{if(e.key=="Enter")ck()};
+ })();
+}
+
+const ES={
+"Subjuntivo: теперішній":["Usamos el subjuntivo para deseos y dudas. Por ejemplo: quiero que vengas.","Subjuntivo вживаємо для бажань і сумнівів. Наприклад: хочу, щоб ти прийшов."],
+"Condicional і ввічливі прохання":["El condicional sirve para pedir con cortesía. Por ejemplo: ¿podrías ayudarme?","Condicional потрібен для ввічливих прохань. Наприклад: чи не міг би ти мені допомогти?"],
+"Perfecto й наказовий спосіб":["Con he, has, ha hablamos de cosas que ya hemos hecho. Para dar órdenes decimos: habla, come, escribe.","З he, has, ha говоримо про вже зроблене. Для наказів кажемо: говори, їж, пиши."],
+"Технології та інтернет":["Cuando algo pasa sin querer, decimos: se me ha caído el internet.","Коли щось трапляється ненавмисно, кажемо: у мене пропав інтернет."],
+"Новини й дискусія":["Para dar una opinión decimos: en mi opinión. Para estar de acuerdo: tienes razón.","Щоб висловити думку, кажемо: на мою думку. Щоб погодитись: ти маєш рацію."],
+"Gerundio і тривалі дії":["Con estar y el gerundio hablamos de una acción que pasa ahora: estoy estudiando.","З estar і gerundio говоримо про дію, що відбувається зараз: я зараз вчуся."],
+"Найвищий ступінь і оцінка":["Para decir lo máximo usamos el más: es el más alto de la clase.","Для найвищого ступеня вживаємо el más: він найвищий у класі."],
+"Умовні речення з si":["Si tuviera dinero, viajaría. Es una situación que no es real ahora.","Якби я мав гроші, я б подорожував. Це нереальна зараз ситуація."],
+"Пасив, безособові, непряма мова":["Con se hablamos sin decir quién hace la acción: se habla español.","З se говоримо, не називаючи виконавця: тут говорять іспанською."],
+"Сполучники й зв’язність мови":["Los conectores unen las ideas: además, sin embargo, por lo tanto.","Сполучники поєднують думки: крім того, однак, отже."],
+"Поступки й причини":["Aunque con indicativo es un hecho; aunque con subjuntivo es una posibilidad.","Aunque з indicativo це факт, а з subjuntivo це можливість."],
+"Відносні займенники й складні речення":["Usamos que, quien y cuyo para unir frases largas.","Que, quien і cuyo з’єднують довгі речення."],
+"Ідіоми й розмовні вирази":["Las expresiones no se traducen palabra por palabra. Ser pan comido significa que algo es muy fácil.","Вирази не перекладають дослівно. Ser pan comido означає, що щось дуже легке."],
+"Тонкі відтінки: por/para, ser/estar":["Para indica el objetivo y por indica la causa.","Para вказує на мету, а por на причину."],
+"Колокації й стійкі сполучення":["Algunas palabras siempre van juntas. Decimos hacer caso y no hacer atención.","Деякі слова завжди йдуть разом. Кажемо hacer caso, а не hacer atención."],
+"Стиль, регістри, ділова мова":["En un correo formal decimos: me dirijo a usted. Y terminamos con: atentamente.","В офіційному листі кажемо: звертаюся до вас. А закінчуємо словом: з повагою."],
+"Діалекти й мова носіїв":["El español cambia según el país. En España decimos móvil y en América celular.","Іспанська змінюється залежно від країни. В Іспанії кажуть móvil, в Америці celular."],
+"Формальна й літературна мова":["En textos formales usamos palabras como pese a y merced a.","В офіційних текстах вживаємо слова pese a і merced a."]};
+const AVSVG=`<svg class="av" id="av" viewBox="0 0 120 140" aria-hidden="true"><path d="M16 72Q16 6 60 6Q104 6 104 72L104 112Q104 126 90 126L30 126Q16 126 16 112Z" fill="#3b2418"/><rect x="48" y="94" width="24" height="26" rx="8" fill="#f1c7a5"/><path d="M14 140Q18 110 60 110Q102 110 106 140Z" fill="#27489a"/><path d="M48 112L60 126L72 112Z" fill="#fbf8f1"/><ellipse cx="60" cy="64" rx="34" ry="40" fill="#f6d2b3"/><path d="M26 62Q26 20 62 22Q96 22 94 62Q82 36 60 40Q40 36 26 62Z" fill="#3b2418"/><circle cx="47" cy="66" r="3.8" fill="#1a1a1a"/><circle cx="73" cy="66" r="3.8" fill="#1a1a1a"/><path d="M39 58Q47 53 55 58M65 58Q73 53 81 58" stroke="#3b2418" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="38" cy="78" rx="6" ry="3.6" fill="#f09a94" opacity=".55"/><ellipse cx="82" cy="78" rx="6" ry="3.6" fill="#f09a94" opacity=".55"/><ellipse id="mouth" cx="60" cy="88" rx="9" ry="2.2" fill="#a2352f"/></svg>`;
+const clean=t=>t.replace(/<br>/g,". ").replace(/<[^>]+>/g," ").replace(/→/g," — ").replace(/·/g,", ").replace(/=/g," це ").replace(/\+/g," плюс ").replace(/[…¿¡]/g,"").replace(/\s+/g," ").trim();
+const split=sg=>sg.flatMap(([g,t,r])=>(t.match(g=="es"?/[^,.;:?!]+[,.;:?!]*\s*/g:/[^.?!]+[.?!]*\s*/g)||[t]).map(x=>[g,x.trim(),r])).filter(x=>x[1]);
+function toSegs(t){const o=[];t.split(" ").forEach(w=>{if(!w)return;const g=/[А-Яа-яЇїІіЄєҐґ]/.test(w)?"uk":/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]/.test(w)?"es":(o.length?o[o.length-1][0]:"uk");if(o.length&&o[o.length-1][0]==g)o[o.length-1][1]+=" "+w;else o.push([g,w])});return o}
+const USE=[["Ситуація: ти знайомишся. Скажи: Hola, me llamo Ana. Mucho gusto. Перед обідом кажи Buenos días, ввечері Buenas noches.", "Ситуація: ти бачиш нове слово і не знаєш, як читати. Згадай: h мовчить, j читається як х. Слово jamón читаємо «хамон», а hola читаємо «ола»."], ["Ситуація: ти розповідаєш про себе. Soy de Ucrania. Soy estudiante. Tengo veinte años. Походження, професія й вік це ser і tener.", "Ситуація: тебе питають, як справи і де ти. Estoy bien. Estoy en casa. Самопочуття й місце це estar."], ["Ситуація: ти розповідаєш про щоденні справи. Trabajo en una oficina. Vivo en Kyiv. Hablo ucraniano. Закінчення залежить від того, хто діє.", "Ситуація: ти питаєш людину. ¿Hablas inglés? ¿Dónde vives? Для «ти» закінчення -as або -es."], ["Ситуація: ти в кафе. Quisiera un café, por favor. Потім: La cuenta, por favor.", "Ситуація: ти розповідаєш про смаки. Me gusta el chocolate. No me gustan las cebollas. Одна річ, то gusta; багато, то gustan."], ["Ситуація: ти розповідаєш про свій день. Me levanto a las siete. Voy al trabajo. Vuelvo a las seis.", "Ситуація: ти домовляєшся про зустріч. ¿Puedes venir a las ocho? Sí, puedo."], ["Ситуація: ти загубився в місті. Perdón, ¿dónde está la estación? Відповідь: Siga todo recto y gire a la derecha.", "Ситуація: ти говориш про плани. Mañana voy a visitar el museo. Для планів вживай ir a і інфінітив."], ["Ситуація: ти в магазині одягу. ¿Cuánto cuesta esta camisa? Es muy cara. ¿Tiene otra más barata?", "Ситуація: ти говориш про погоду. Hoy hace frío, pero mañana hace más calor."], ["Ситуація: ти не зрозумів співрозмовника. Скажи: No entiendo. ¿Puede repetir, por favor? Або: Más despacio, por favor.", "Ситуація: ти прощаєшся. Hasta luego. Hasta mañana. Buenas noches."], ["Ситуація: розповідаєш про вчора. Ayer fui al cine y comí pizza. Pretérito описує завершені дії.", "Ситуація: розповідаєш про відпустку. El año pasado viajé a España. Слова ayer, anoche, el año pasado підказують pretérito."], ["Ситуація: згадуєш дитинство. Cuando era niño, jugaba en el parque todos los días. Імперфект для звичок.", "Ситуація: розповідаєш історію. Dormía cuando sonó el teléfono. Імперфект це фон, а pretérito це подія."], ["Ситуація: не хочеш повторювати слово. ¿Ves a Ana? Sí, la veo. Займенник la замінює Ana.", "Ситуація: говориш про плани. El año que viene viajaré a Madrid. Майбутній час: інфінітив плюс закінчення."], ["Ситуація: ти бажаєш щастя другу. Espero que tengas suerte. Після espero que дієслово змінює форму.", "Ситуація: ти сумніваєшся. Dudo que llegue a tiempo. Бажання, сумнів і емоції вимагають subjuntivo."], ["Ситуація: ти ввічливо просиш. ¿Podrías ayudarme con la maleta? Це м’якше, ніж «допоможи мені».", "Ситуація: ти радиш другу. Yo en tu lugar hablaría con él."], ["Ситуація: розповідаєш про досвід. ¿Has estado en España? Sí, he estado dos veces.", "Ситуація: даєш інструкцію. Abre la puerta. No hables tan rápido."], ["Ситуація: мрієш. Si tuviera tiempo, viajaría por Latinoamérica.", "Ситуація: шкодуєш. Si hubiera estudiado más, habría aprobado."], ["Ситуація: оголошення. Se habla español. Se venden pisos.", "Ситуація: переказуєш слова. Ana dijo que vendría mañana."], ["Ситуація: пишеш есе. Además, sin embargo і por lo tanto роблять текст зв’язним.", "Ситуація: сперечаєшся. Es caro; sin embargo, vale la pena."], ["Ситуація: розмова з друзями. El examen fue pan comido.", "Ситуація: ти помилився. Metí la pata, lo siento."], ["Ситуація: ти даруєш подарунок. Este regalo es para ti. Para вказує на адресата.", "Ситуація: ти дякуєш. Gracias por tu ayuda. Por вказує на причину."], ["Ситуація: офіційний лист. Estimado señor García: me dirijo a usted para solicitar información.", "Ситуація: завершення листа. Quedo a su disposición. Atentamente."], ["Ситуація: ти в Аргентині. Vos tenés hambre? Так говорять там замість tú.", "Ситуація: ти купуєш телефон. В Іспанії кажуть móvil, у Мексиці celular."], ["Ситуація: ти на вокзалі. Un billete de ida y vuelta a Madrid, por favor. ¿De qué andén sale?", "Ситуація: ти в готелі. Quisiera reservar una habitación para dos noches. ¿Hay desayuno?"], ["Ситуація: ти в аптеці. Me duele la cabeza. ¿Tiene algo para el dolor?", "Ситуація: ти в лікаря. Tengo fiebre desde hace dos días. Лікар скаже: Tiene que descansar."], ["Ситуація: співбесіда. Llevo tres años trabajando como ingeniero. Tengo experiencia en proyectos grandes.", "Ситуація: знайомство з колегами. Trabajo en el equipo de ventas. Mucho gusto."], ["Ситуація: проблема з телефоном. Se me ha caído el internet. ¿Me puedes ayudar?", "Ситуація: техпідтримка. No puedo iniciar sesión. Se me ha olvidado la contraseña."], ["Ситуація: розмова про новини. En mi opinión, es una buena idea. ¿Y tú qué piensas?", "Ситуація: ти не згоден. No estoy de acuerdo, porque el argumento no es fuerte."], ["Ситуація: пояснюєш рішення. Aunque llueva, saldré a correr.", "Ситуація: пояснюєш причину. Dado que no tengo tiempo, no voy."], ["Ситуація: ти на ринку. Un kilo de manzanas y una botella de agua, por favor.", "Ситуація: ти в ресторані. De primero, una sopa. De segundo, pescado. La cuenta, por favor."], ["Ситуація: тебе питають, що ти робиш. Estoy estudiando español.", "Ситуація: розповідаєш про прогрес. Llevo un año aprendiendo y voy mejorando poco a poco."], ["Ситуація: ти рекомендуєш. Este es el mejor restaurante de la ciudad.", "Ситуація: ти підсилюєш. La comida es buenísima. Закінчення ísimo підсилює слово."], ["Ситуація: описуєш людину. Es la mujer con quien trabajo.", "Ситуація: описуєш місце. Esta es la ciudad donde nací."], ["Ситуація: розповідаєш про роботу. Tenemos que tener en cuenta el presupuesto.", "Ситуація: ти сумуєш. Echo de menos a mi familia."], ["Ситуація: читаєш договір. Pese a lo anterior, se ruega firmar el documento.", "Ситуація: пишеш звіт. Cabe destacar que los resultados son positivos."]];
+function scenes(l,i){
+ const R=[],U=t=>toSegs(clean(t)),add=(h,html,segs)=>R.push({h,html,segs});
+ add("Урок "+NO[i],`<div class="bigw">${l.t}</div><p>Рівень ${l.lv||"A1"}</p>`,[["uk","Привіт! Я твоя вчителька. Сьогодні урок номер "+NO[i]+"."],...U(l.t),["uk","Слухай уважно й повторюй за мною вголос."]]);
+ l.n.split("</p>").map(x=>x.replace("<p>","").trim()).filter(Boolean).forEach((x,j)=>add("Пояснення "+(j+1),x,U(x)));
+ (USE[i]||[]).forEach((x,j)=>add("Ситуація "+(j+1),`<p>${x}</p>`,[...(j==0?[["uk","Тепер розберемо, коли це вживати в житті."]]:[]),...U(x)]));
+ if(ES[l.t]){const[e,u]=ES[l.t];add("Resumen",`<div class="bigw" style="font-size:1.3rem">${e}</div><p><em>${u}</em></p>`,[["uk","А тепер коротко простою іспанською."],["es",e],...U("Це означає: "+u)])}
+ add("Слова",`<div class="bigw">Слова уроку</div>`,[["uk","А тепер слова. Слухай і повторюй."]]);
+ l.w.forEach(w=>add("Слово",`<div class="bigw">${w[0]}</div><p>${w[1]}</p>`,[["es",w[0],"w"],...U("означає: "+w[1]),["uk","Повтори."],["es",w[0],"w"]]));
+ add("Говоріння",`<div class="bigw" style="font-size:1.5rem">Твоя черга</div><p>${l.s}</p>`,[["uk","Тепер твоя черга."],...U(l.s)]);
+ add("Готово",`<div class="bigw">¡Muy bien!</div><p>Зіграй в ігри уроку й пройди тест.</p>`,[["uk","Молодець! Тепер зіграй в ігри уроку й пройди тест. До зустрічі!"]]);
+ R.forEach(x=>x.segs=split(x.segs));return R;
+}
+function startPlayer(l,i){
+ const box=$("#vp");if(!box)return;
+ const SC=scenes(l,i);let k=0,TK=0,tm=null;
+ box.innerHTML=`<div class="stg"><div class="avw">${VID.avatar?`<img class="av" id="av" alt="Вчителька" src="${VID.avatar}" style="border-radius:50%;object-fit:cover;width:100px;height:100px">`:AVSVG}<div>Твоя вчителька</div></div><div class="brd" id="brd"></div></div><div class="cap" id="cap">Натисни «Дивитися», щоб почати урок.</div><div class="bar"><i id="vb"></i></div><div class="vc"><button class="btn alt" id="vpv" aria-label="Назад">⏮</button><button class="btn" id="vpp">▶ Дивитися</button><button class="btn alt" id="vnx" aria-label="Далі">⏭</button><span id="vn"></span></div><p id="vw"></p><details id="vcfg"><summary>Налаштування голосу (щоб звучало природніше)</summary><div id="vcb"></div></details>`;
+ const sp="speechSynthesis" in window&&typeof SpeechSynthesisUtterance!="undefined";
+ const show=n=>{k=n;const b=$("#brd");b.classList.remove("fx");void b.offsetWidth;b.classList.add("fx");b.innerHTML=`<small>${SC[n].h}</small>`+SC[n].html;$("#vb").style.width=(n+1)/SC.length*100+"%";$("#vn").textContent=(n+1)+" / "+SC.length};
+ const stop=()=>{TK++;clearTimeout(tm);try{speechSynthesis.cancel()}catch(e){}$("#av").classList.remove("talk");$("#vpp").textContent="▶ Дивитися"};
+ const play=n=>{
+  stop();const my=TK;$("#vpp").textContent="⏸ Пауза";show(n);
+  if(!sp){const run=j=>{if(my!=TK)return;if(j>=SC.length)return stop();show(j);tm=setTimeout(()=>run(j+1),Math.max(4000,SC[j].segs.map(x=>x[1]).join(" ").length*70))};run(n);return}
+  lv();if(VC.length&&!VC.some(v=>v.lang.toLowerCase().startsWith("uk")))$("#vw").textContent="На пристрої немає українського голосу, тому пояснення можуть не озвучитись. Увімкни його: Налаштування, Мова, Синтез мовлення (на iPhone: Універсальний доступ, Усне мовлення, Голоси).";
+  const q=[];window._ut=q;
+  SC.slice(n).forEach((s,j)=>s.segs.forEach((g,m)=>{
+   const u=new SpeechSynthesisUtterance(g[1]),c=g[0]=="uk"?"uk":"es";u.lang=c=="uk"?"uk-UA":"es-ES";u.rate=g[2]=="w"?Math.max(.45,CFG.sr-.12):c=="uk"?.95:CFG.sr;
+   const v=pickV(c);if(v)u.voice=v;
+   u.onstart=()=>{if(my!=TK)return;$("#av").classList.add("talk");$("#cap").textContent=g[1];if(m==0&&j>0)show(n+j)};
+   q.push(u)}));
+  q[q.length-1].onend=()=>{if(my==TK){stop();$("#cap").textContent="Урок завершено. Молодець!"}};
+  setTimeout(()=>{if(my==TK)q.forEach(u=>speechSynthesis.speak(u))},150);
+ };
+ $("#vpp").onclick=()=>{if($("#vpp").textContent.startsWith("⏸"))stop();else play(k>=SC.length-1?0:k)};
+ const nav=n=>{const was=$("#vpp").textContent.startsWith("⏸");n=Math.max(0,Math.min(SC.length-1,n));if(was)play(n);else{stop();show(n)}};
+ $("#vpv").onclick=()=>nav(k-1);$("#vnx").onclick=()=>nav(k+1);
+ $("#vcfg").ontoggle=()=>{lv();const c=$("#vcb");c.textContent="";
+  [["uk","Український голос"],["es","Іспанський голос"]].forEach(([k,n])=>{const l=document.createElement("label");l.textContent=n+": ";const se=document.createElement("select");const cur=pickV(k);VC.filter(v=>v.lang.replace("_","-").toLowerCase().startsWith(k)).forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;if(cur&&cur.name==v.name)o.selected=true;se.appendChild(o)});se.onchange=()=>{CFG[k]=se.value;saveCfg()};l.appendChild(se);c.appendChild(l);c.appendChild(document.createElement("br"))});
+  const l=document.createElement("label");l.textContent="Швидкість іспанської: ";const se=document.createElement("select");[["Дуже повільно",.55],["Повільно",.7],["Звичайно",.85]].forEach(([n,v])=>{const o=document.createElement("option");o.value=v;o.textContent=n;if(v==CFG.sr)o.selected=true;se.appendChild(o)});se.onchange=()=>{CFG.sr=+se.value;saveCfg()};l.appendChild(se);c.appendChild(l);
+  const p=document.createElement("p");p.innerHTML="<small>Найприродніше звучать голоси з позначкою Natural у браузері Microsoft Edge та покращені голоси на iPhone.</small>";c.appendChild(p)};
+ show(0);window._vt=()=>{TK++;clearTimeout(tm);try{speechSynthesis.cancel()}catch(e){}};
+}
+
+function vPlan(){
+ const R=[["A1","80","500–800","Початківець"],["A2","180","1 500","Базовий"],["B1","350","3 000","Середній"],["B2","550","5 000–6 000","Вище середнього"],["C1","800","8 000–10 000","Просунутий"],["C2","1 000+","15 000+","Майстер"]];
+ main.innerHTML=`<h2>План до C2</h2><div class="box"><b>Чесна відповідь:</b> самі уроки, відео й ігри в програмі не доведуть до C2. Вони дають структуру, пояснення й практику слів. Решту дають години слухання, читання, письма й живих розмов. Рівень C2 це приблизно 1 000 і більше годин занять.</div>
+ <div class="scroll"><table><tr><th>Рівень</th><th>Годин (разом)</th><th>Слів</th><th>Уроків тут</th><th>Пройдено</th></tr>`+R.map(([c,h,w,n])=>{const ls=LESSONS.map((l,i)=>i).filter(i=>(LESSONS[i].lv||"A1")==c);return`<tr><td><b>${c}</b> ${n}</td><td>${h}</td><td>${w}</td><td>${ls.length}</td><td>${ls.filter(i=>S.done[i]).length}</td></tr>`}).join("")+`</table></div>
+ <p><small>Години й кількість слів приблизні, різні джерела дають різні цифри.</small></p>
+ <h3>Щоденна рутина (45–60 хв)</h3><div class="box">1. Повторення слів у вкладці «Слова» (10 хв): картки приходять із розумними інтервалами.<br>2. Новий урок: відео-урок, ігри, тест (20 хв).<br>3. Слухання іспанською (15 хв): починай із повільної мови.<br>4. Говоріння вголос (10 хв): завдання з уроку.<br>5. Раз-два на тиждень розмова з носієм (репетитор).</div>
+ <h3>Що додам далі</h3><div class="box">Нові порції уроків і слів на кожному рівні, особливо B2-C2. Просто напиши мені, який рівень розширити.</div>`;
+}
+function vSounds(){
+  main.innerHTML=`<h2>Вимова</h2><p>Натисни 🔊 і слухай. Повтори вголос 3 рази, потім запиши себе на телефон і порівняй.</p>
+  <div class="scroll"><table><tr><th>Літера</th><th>Приклад</th><th>Читається</th></tr>`+
+  SOUNDS.map(s=>`<tr><td><b>${s[0]}</b></td><td><button class="sp" data-say="${s[1]}">🔊</button> ${s[1]}</td><td>${s[2]}</td></tr>`).join("")+`</table></div>
+  <div class="box"><b>Голос.</b> Слова озвучує голос вашого пристрою (іспанська). Якщо звуку немає, перевір гучність і увімкни іспанський голос у налаштуваннях телефону.</div><div class="box task"><b>Скоромовка для rr:</b> <button class="sp" data-say="Tres tristes tigres tragaban trigo en un trigal">🔊</button> «Tres tristes tigres tragaban trigo en un trigal.»<br>Говори повільно, потім швидше.</div>`;
+}
+function vProgress(){
+  const total=ALL().length,kn=Object.keys(S.known).length,dn=Object.values(S.done).filter(Boolean).length;
+  let streak=0,d=new Date();
+  while(S.days.includes(d.toISOString().slice(0,10))){streak++;d.setDate(d.getDate()-1)}
+  const bs=Object.values(S.best),avg=bs.length?Math.round(bs.reduce((a,b)=>a+b,0)/bs.length):0;
+  const row=(n,l,p)=>`<div class="box"><div class="stat">${n}</div>${l}<div class="bar"><i style="width:${p}%"></i></div></div>`;
+  main.innerHTML=`<h2>Прогрес</h2>`+row(dn+" з "+LESSONS.length,"уроків пройдено",dn/LESSONS.length*100)+row(kn+" з "+total,"слів вивчено",kn/total*100)+row(avg+"%","середній результат тестів",avg)+row(streak,"днів підряд",Math.min(streak,30)/30*100)+row(S.xp||0,"балів досвіду (XP)",Math.min(S.xp||0,1000)/10)+
+  `<button class="btn alt" id="rs">Скинути прогрес</button>`;
+  $("#rs").onclick=()=>{if(confirm("Точно стерти весь прогрес?")){S={done:{},best:{},known:{},days:[]};save();cq=null;draw()}};
+}
+init();
+</script>
+</body>
+</html>
